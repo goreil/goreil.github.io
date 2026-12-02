@@ -1,0 +1,48 @@
+# Build from the repository root with --config site/_config.yml.
+source: site
+destination: _site
+url: "https://goreil.github.io"
+baseurl: ""
+repository: goreil/goreil.github.io
+locale: en-US
+title: Youheng Lü
+title_separator: "–"
+name: Youheng Lü
+description: "Publications and technical writing by Youheng Lü on practical cryptanalysis and systems security."
+site_theme: default
+
+author:
+  name: Youheng Lü
+  avatar: profile.jpg
+  bio: Practical cryptanalysis and systems security
+  location: Hamburg, Germany
+  email: jobs@ylue.de
+  github: goreil
+  linkedin: ylue
+
+include:
+  - _pages
+markdown: kramdown
+highlighter: rouge
+kramdown:
+  input: Kramdown
+  hard_wrap: false
+sass:
+  sass_dir: _sass
+  style: compressed
+plugins:
+  - jekyll-feed
+words_per_minute: 160
+
+defaults:
+  - scope:
+      path: ""
+      type: pages
+    values:
+      author_profile: true
+  - scope:
+      path: ""
+      type: posts
+    values:
+      layout: single
+      author_profile: true

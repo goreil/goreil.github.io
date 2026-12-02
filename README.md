@@ -1,3 +1,20 @@
 # goreil.github.io
 
-Welcome to my blog!
+Youheng Lü’s research portfolio, built with [Academic Pages](https://github.com/academicpages/academicpages.github.io). The [reference portfolio](https://github.com/jovanbulck/jovanbulck.github.io) inspired the separation of publication data from presentation.
+
+## Build locally
+
+With Ruby 3.2, Bundler, and access to the CV repository:
+
+```sh
+git submodule update --init blog_and_cv
+bundle install
+scripts/build
+python3 -m http.server 4000 --directory _site
+```
+
+Open <http://localhost:4000>. Each build reads the pinned `blog_and_cv` checkout: research interests from `00-summary.tex`, publications from `own-bib.bib`, and blog links from `05-technical-writing.tex` and `05-blogposts.tex`. Edit those sources upstream, then update the submodule revision here. The downloadable CV comes from `cv-llt.pdf`; the sidebar portrait lives separately at `site/images/profile.jpg`.
+
+## Deployment
+
+Select **GitHub Actions** in **Settings → Pages → Build and deployment**. For a private CV repository, set the Actions secret `CV_READ_TOKEN` to a fine-grained token with **Contents: read** access to `goreil/blog_and_cv`. The workflow builds on pushes to `main` and uploads only `_site/`. The CV source checkout, historical drafts, and previous Hugo blog are not published.

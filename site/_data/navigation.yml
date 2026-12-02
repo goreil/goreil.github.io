@@ -1,0 +1,8 @@
+# The site title in the masthead links to the homepage.
+main:
+  - title: Publications
+    url: /publications/
+  - title: Blog
+    url: /blog/
+  - title: CV (PDF)
+    url: /files/cv.pdf

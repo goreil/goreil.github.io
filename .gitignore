@@ -1,15 +1,9 @@
-# Generated files by hugo
-/public/
-/resources/_gen/
-/assets/jsconfig.json
-hugo_stats.json
-
-# Executable may be added to repository
-hugo.exe
-hugo.darwin
-hugo.linux
-
-# Temporary lock file while building
-/.hugo_build.lock
-
+/_site/
+/.bundle/
+/vendor/bundle/
+/.jekyll-cache/
+/.sass-cache/
+/site/.jekyll-cache/
+/site/_data/cv.json
+/site/files/cv.pdf
 .vscode

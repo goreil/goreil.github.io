@@ -1,0 +1,95 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+require 'bibtex'
+require 'fileutils'
+require 'json'
+require 'latex/decode'
+require 'strscan'
+require 'uri'
+
+ROOT = File.expand_path('..', __dir__)
+CV = File.join(ROOT, 'blog_and_cv')
+SITE = File.join(ROOT, 'site')
+
+def section(name)
+  File.read(File.join(CV, "#{name}.tex"), encoding: 'UTF-8').gsub(/(?<!\\)%[^\n]*/, '')
+end
+
+# A CV macro argument may contain other groups (e.g. \href{url}{\textbf{title}}).
+GROUP = /(?<group>\{(?:[^{}\\]++|\\.|\g<group>)*\})/m
+
+def arguments(text, command, count = 1)
+  scanner = StringScanner.new(text)
+  raise "Missing \\#{command} in CV" unless scanner.skip_until(/\\#{command}\b/)
+
+  Array.new(count) do
+    scanner.skip(/\s*/)
+    group = scanner.scan(GROUP) or raise "Invalid \\#{command} argument in CV"
+    group[1...-1]
+  end
+end
+
+def plain(value)
+  # Drop print-only formatting, not the contents of the command's argument.
+  text = value.to_s.gsub(/\\(?:mbox|hfill|break|textbf|textit|emph)\b/, '')
+  LaTeX.decode(text).delete('{}').split.join(' ')
+end
+
+def web_url(value)
+  url = value.to_s.strip.gsub('\\&', '&')
+  uri = URI.parse(url)
+  raise "Expected a web URL in CV, got #{url.inspect}" unless uri.is_a?(URI::HTTP) && uri.host
+
+  url
+end
+
+def publications(main, source)
+  bib = BibTeX.open(File.join(CV, arguments(main, 'addbibresource').first))
+  keys = source.scan(/\\nocite\s*\{([^}]+)\}/).flatten.flat_map { |list| list.split(',').map(&:strip) }
+  entries = keys.include?('*') ? bib.entries.values : keys.uniq.map { |key| bib.entries.fetch(key) }
+
+  entries.map do |paper|
+    venue = paper[:booktitle] || paper[:journaltitle] || paper[:journal]
+    # The CV puts acceptance in the opening sentence of the addendum. Do not
+    # publish the award/contribution prose as part of the bibliographic record.
+    status = plain(paper[:addendum])[/\AAccepted\b[^.]+/i] || paper[:pubstate]
+    status ||= 'Unpublished' if paper.type == :unpublished
+    url = paper[:url] || (paper[:doi] && "https://doi.org/#{paper[:doi]}")
+    {
+      title: plain(paper.title), authors: paper.author.map { |name| plain(name.display_order) },
+      year: Integer(paper.year.to_s), venue: venue && plain(venue),
+      status: status && plain(status), url: url && web_url(url)
+    }.compact
+  end.sort_by { |paper| [-paper[:year], paper[:title]] }
+end
+
+def writing(source)
+  source.split(/\\entry\*\s*\[/).drop(1).map do |entry|
+    date, body = entry.split(']', 2)
+    year = date[/\\(?:cvdate|DTMdate)\{(\d{4})\b/, 1] or raise "Unsupported CV date: #{date}"
+    if body.match?(/\\href\b/)
+      url, title = arguments(body, 'href', 2)
+    else
+      url = arguments(body, 'url').first
+      title = body.split(/\\(?:par|url)\b/, 2).first
+    end
+    { title: plain(title), url: web_url(url), year: Integer(year) }
+  end
+end
+
+main = section('cv-llt')
+active_sections = main.scan(/\\(?:makerubric|input)\s*\{([^}]+)\}/).flatten
+summary = arguments(section('00-summary'), 'entry').first if active_sections.include?('00-summary')
+papers = active_sections.include?('03-publications') ? publications(main, section('03-publications')) : []
+posts = active_sections.include?('05-technical-writing') ? writing(section('05-technical-writing')) : []
+# The older write-ups rubric is not printed in the PDF. Keep its uncommented
+# links only where there is no corresponding, newer technical-writing entry.
+posts.concat(writing(section('05-blogposts')))
+posts.uniq! { |post| post[:url].delete_suffix('/') }
+posts.sort_by! { |post| [-post[:year], post[:title]] }
+
+data = { summary: plain(summary), publications: papers, writing: posts }
+FileUtils.mkdir_p([File.join(SITE, '_data'), File.join(SITE, 'files')])
+File.write(File.join(SITE, '_data/cv.json'), JSON.pretty_generate(data) + "\n")
+FileUtils.cp(File.join(CV, 'cv-llt.pdf'), File.join(SITE, 'files/cv.pdf'))

@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+bundle exec ruby scripts/import_cv
+exec bundle exec jekyll build --config site/_config.yml --source site --destination _site "$@"

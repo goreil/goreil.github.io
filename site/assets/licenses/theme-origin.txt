@@ -1,0 +1,16 @@
+Academic Pages v0.9
+https://github.com/academicpages/academicpages.github.io/tree/11dbf0d0f5c1437143b40a3c86b8a1b4149c2f0a
+
+The Jekyll layouts, includes, default light/dark theme, Sass partials,
+UI strings, JavaScript bundle, and icon fonts are vendored from this
+release. The portfolio uses local asset paths, adapted page chrome and a
+site-specific author profile/navigation. No example content is included.
+Academic Pages is based on Michael Rose's Minimal Mistakes (MIT);
+see academic-pages.txt.
+
+Font Awesome Free 6.7.2: local stylesheets from the matching upstream npm
+distribution (@fortawesome/fontawesome-free), fonts from Academic Pages.
+See fontawesome.txt. The JavaScript bundle includes jQuery 3.7.1 (jquery.txt)
+and Luke Jackson's Greedy Navigation (https://codepen.io/lukejacksonn/pen/PwmwWV).
+The Sass uses Susy (susy.txt) and Breakpoint (MIT or GPLv2,
+https://github.com/at-import/breakpoint/tree/2.x.x).

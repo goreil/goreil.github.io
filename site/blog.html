@@ -1,0 +1,16 @@
+---
+layout: archive
+title: "Blog"
+permalink: /blog/
+author_profile: true
+---
+<p>Selected technical articles and write-ups, linked to their original publications.</p>
+{% assign years = site.data.cv.writing | group_by: 'year' %}
+{% for year in years %}
+  <h2 class="archive__subtitle">{{ year.name }}</h2>
+  <ul>
+    {% for article in year.items %}
+      <li><a href="{{ article.url | escape }}">{{ article.title | escape }}</a></li>
+    {% endfor %}
+  </ul>
+{% endfor %}

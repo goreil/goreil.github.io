@@ -1,0 +1,19 @@
+---
+layout: archive
+title: "Publications"
+permalink: /publications/
+author_profile: true
+---
+{% assign years = site.data.cv.publications | group_by: 'year' %}
+{% for year in years %}
+  <h2 class="archive__subtitle">{{ year.name }}</h2>
+  {% for paper in year.items %}
+    <article class="archive__item">
+      <h3 class="archive__item-title">{% if paper.url %}<a href="{{ paper.url | escape }}">{{ paper.title | escape }}</a>{% else %}{{ paper.title | escape }}{% endif %}</h3>
+      <p>{{ paper.authors | join: ', ' | escape }}<br>
+        {% if paper.venue %}<em>{{ paper.venue | escape }}</em>{% endif %}
+        {% if paper.status %}{{ paper.status | escape }}{% endif %}
+      </p>
+    </article>
+  {% endfor %}
+{% endfor %}

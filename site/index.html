@@ -1,0 +1,22 @@
+---
+layout: single
+title: "Research interests"
+permalink: /
+author_profile: true
+---
+<p>{{ site.data.cv.summary | escape }}</p>
+<p><a href="{{ '/files/cv.pdf' | relative_url }}">Download my CV (PDF)</a></p>
+
+{% assign paper = site.data.cv.publications.first %}
+{% if paper %}
+<h2>Latest publication</h2>
+<p>{% if paper.url %}<a href="{{ paper.url | escape }}">{{ paper.title | escape }}</a>{% else %}{{ paper.title | escape }}{% endif %}</p>
+<p><a href="{{ '/publications/' | relative_url }}">All publications</a></p>
+{% endif %}
+
+{% assign article = site.data.cv.writing.first %}
+{% if article %}
+<h2>Latest technical writing</h2>
+<p><a href="{{ article.url | escape }}">{{ article.title | escape }}</a></p>
+<p><a href="{{ '/blog/' | relative_url }}">Browse the blog</a></p>
+{% endif %}

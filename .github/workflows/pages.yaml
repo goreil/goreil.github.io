@@ -1,0 +1,63 @@
+name: Deploy portfolio to Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read pinned CV revision
+        id: cv
+        run: echo "revision=$(git rev-parse HEAD:blog_and_cv)" >> "$GITHUB_OUTPUT"
+      - name: Check out CV
+        uses: actions/checkout@v4
+        with:
+          repository: goreil/blog_and_cv
+          ref: ${{ steps.cv.outputs.revision }}
+          path: blog_and_cv
+          token: ${{ secrets.CV_READ_TOKEN || github.token }}
+          persist-credentials: false
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.2'
+          bundler-cache: true
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Build portfolio
+        env:
+          JEKYLL_ENV: production
+        run: scripts/build --baseurl "${{ steps.pages.outputs.base_path }}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+

@@ -17,4 +17,4 @@ Open <http://localhost:4000>. Each build reads the pinned `blog_and_cv` checkout
 
 ## Deployment
 
-Select **GitHub Actions** in **Settings → Pages → Build and deployment**. For a private CV repository, set the Actions secret `CV_READ_TOKEN` to a fine-grained token with **Contents: read** access to `goreil/blog_and_cv`. The workflow builds on pushes to `main` and uploads only `_site/`. The CV source checkout, historical drafts, and previous Hugo blog are not published.
+Select **GitHub Actions** in **Settings → Pages → Build and deployment**. The workflow checks out the pinned private CV with a read-only SSH deploy key: its public key belongs in `goreil/blog_and_cv` under **Settings → Deploy keys**, and its private key in this site's `CV_DEPLOY_KEY` Actions secret. The workflow builds on pushes to `main` and uploads only `_site/`. The CV source checkout, historical drafts, and previous Hugo blog are not published.

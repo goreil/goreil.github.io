@@ -31,7 +31,7 @@ jobs:
           repository: goreil/blog_and_cv
           ref: ${{ steps.cv.outputs.revision }}
           path: blog_and_cv
-          token: ${{ secrets.CV_READ_TOKEN || github.token }}
+          ssh-key: ${{ secrets.CV_DEPLOY_KEY }}
           persist-credentials: false
       - uses: ruby/setup-ruby@v1
         with:

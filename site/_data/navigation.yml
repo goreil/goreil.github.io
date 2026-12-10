@@ -1,7 +1,7 @@
 # The site title in the masthead links to the homepage.
 main:
   - title: Publications
-    url: /publications/
+    url: "/#publications"
   - title: Talks
     url: /talks/
   - title: Blog

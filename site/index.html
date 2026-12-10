@@ -5,18 +5,18 @@ permalink: /
 author_profile: true
 ---
 <p>{{ site.data.cv.summary | escape }}</p>
-<p><a href="{{ '/files/cv.pdf' | relative_url }}">Download my CV (PDF)</a></p>
 
-{% assign paper = site.data.cv.publications.first %}
-{% if paper %}
-<h2>Latest publication</h2>
-<p>{% if paper.url %}<a href="{{ paper.url | escape }}">{{ paper.title | escape }}</a>{% else %}{{ paper.title | escape }}{% endif %}</p>
-<p><a href="{{ '/publications/' | relative_url }}">All publications</a></p>
-{% endif %}
-
-{% assign article = site.data.cv.writing.first %}
-{% if article %}
-<h2>Latest technical writing</h2>
-<p><a href="{{ article.url | escape }}">{{ article.title | escape }}</a></p>
-<p><a href="{{ '/blog/' | relative_url }}">Browse the blog</a></p>
-{% endif %}
+<h2 id="publications">Publications</h2>
+{% assign years = site.data.cv.publications | group_by: 'year' %}
+{% for year in years %}
+  <h3 class="publication-year">{{ year.name }}</h3>
+  {% for paper in year.items %}
+    {% assign details = site.data.paper_details[paper.key] %}
+    <article class="publication">
+      <h4>{{ paper.title | escape }}</h4>
+      <p class="publication-authors">{% for name in paper.authors %}{% if name == site.author.name %}<strong>{{ name | escape }}</strong>{% else %}{{ name | escape }}{% endif %}{% unless forloop.last %}, {% endunless %}{% endfor %}</p>
+      <p class="publication-venue">{{ details.venue | default: paper.venue | default: paper.status | escape }}</p>
+      {% if details.pdf %}<a href="{{ details.pdf | relative_url }}" aria-label="Read {{ paper.title | escape }} (PDF)">Read PDF</a>{% elsif paper.url %}<a href="{{ paper.url | escape }}">Publication record</a>{% endif %}
+    </article>
+  {% endfor %}
+{% endfor %}

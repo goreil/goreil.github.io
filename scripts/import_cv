@@ -57,6 +57,7 @@ def publications(main, source)
     status ||= 'Unpublished' if paper.type == :unpublished
     url = paper[:url] || (paper[:doi] && "https://doi.org/#{paper[:doi]}")
     {
+      key: paper.key,
       title: plain(paper.title), authors: paper.author.map { |name| plain(name.display_order) },
       year: Integer(paper.year.to_s), venue: venue && plain(venue),
       status: status && plain(status), url: url && web_url(url)

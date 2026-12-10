@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How do we turn this weird bug into a critical exploit?</title>
+  <link rel="stylesheet" href="vendor/reveal/reset.css">
+  <link rel="stylesheet" href="vendor/reveal/reveal.css">
+  <link rel="stylesheet" href="css/theme.css">
+</head>
+<body>
+<div class="reveal">
+<div class="slides">
+
+<section class="full" data-id="hook">
+  <div class="stage" id="hook-stage">
+    <svg id="hook-sketch" viewBox="0 0 1200 675" role="img" aria-labelledby="hook-description">
+      <title id="hook-description">Two weeks versus seven lines. A pencil writes a one over a zero; twice, the paper takes it back.</title>
+      <defs>
+        <pattern id="hook-grain" width="17" height="19" patternUnits="userSpaceOnUse">
+          <path d="M2 4l1.1-.3m8 10l.8-.2" stroke="var(--muted)" stroke-width=".8" opacity=".16"/>
+        </pattern>
+        <path id="hook-pencil-outline" d="M0 0L8 -29 74 -119Q77 -123 82 -120L90 -114Q94 -111 91 -106L24 -16Z"/>
+      </defs>
+      <rect width="1200" height="675" fill="url(#hook-grain)"/>
+      <g id="hook-paper" fill="none" stroke-linecap="round" stroke-linejoin="round"></g>
+      <g id="hook-pencil" visibility="hidden">
+        <use href="#hook-pencil-outline" class="pencil-shadow"/>
+        <g class="pencil-body">
+          <use href="#hook-pencil-outline" fill="var(--yellow)" stroke="var(--fg)" stroke-width="1.8"/>
+          <path d="M8 -29L75 -119 79 -120 14 -27Z" fill="var(--peach)"/>
+          <path d="M19 -21L82 -109" fill="none" stroke="var(--bg)" stroke-opacity=".7" stroke-width="2.2"/>
+          <path d="M0 0L8 -29 13 -26 18 -25 20 -20 24 -16Z" fill="var(--peach)"/>
+          <path d="M0 0L3 -11 9 -7Z" fill="var(--fg)"/>
+          <path d="M67 -109L74 -119Q77 -123 82 -120L90 -114Q94 -111 91 -106L85 -97Z" fill="var(--maroon)"/>
+          <path d="M65 -107L70 -114 88 -102 83 -95Z" fill="var(--muted)" stroke="var(--fg)" stroke-width="1.2"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+</section>
+
+<section class="title" data-id="title">
+  <h1>How do we turn this weird bug<br>into a critical exploit?</h1>
+  <p class="muted">Youheng Lü · KU Leuven · 15 December 2026</p>
+</section>
+
+<section data-id="whoami">
+  <h2>Who am I?</h2>
+  <div class="cols">
+    <div class="narrow"><img class="avatar" src="assets/whoami/profile.jpg" alt="Youheng Lü"></div>
+    <div>
+      <ul>
+        <li>Three years as a penetration tester, <span class="muted">with research on the side</span>
+          <ul class="small muted">
+            <li>CacheWarp <span class="mauve">USENIX Security ’24</span></li>
+            <li>SCASE <span class="mauve">USENIX Security ’25</span>, built on my MSc thesis</li>
+            <li>StackWarp <span class="mauve">USENIX Security ’26, in the acknowledgment</span></li>
+            <li>Reverse-Bleichenbacher <span class="mauve">NDSS ’27</span>, first author</li>
+          </ul>
+        </li>
+        <li class="fragment">Now: research full time. Looking for a <span class="yellow">PhD position</span>, or future collaborators</li>
+        <li class="fragment">CryptoHack: every challenge solved (2022-24) <span class="muted">→ <span class="blue">cryptanalysis</span></span><br>
+            pwn.college: blue belt <span class="muted">→ <span class="teal">binary exploitation</span></span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-id="overview">
+  <h2>Three stories, three animations</h2>
+  <p class="muted">Each time we were sure an attack <em>should</em> work, and could not see how.</p>
+  <div class="stories">
+    <div class="card"><span class="tag">A · ~10 min</span><h3>CacheWarp</h3><p>USENIX Security ’24</p><p>One memory write disappears</p></div>
+    <div class="card"><span class="tag">B · ~5 min</span><h3>StackWarp</h3><p>USENIX Security ’26</p><p>The stack pointer moves, five days before the deadline</p></div>
+    <div class="card"><span class="tag">C · ~12 min</span><h3>Reverse-Bleichenbacher</h3><p>NDSS ’27</p><p>A 1998 attack that was “too slow to exploit”</p></div>
+  </div>
+  <p class="fragment" style="margin-top:50px">Sometimes the solution really is <span class="yellow">simple</span>, and the exploit that falls out is big.</p>
+</section>
+
+<section class="divider" data-id="a">
+  <span class="tag">Story A</span>
+  <h1>CacheWarp</h1>
+  <p class="venue">USENIX Security ’24 · AMD SEV · back to the opening scene</p>
+</section>
+
+<section data-id="a-bug">
+  <h2>He needs a breakthrough, and he has the bug</h2>
+  <div class="cols">
+    <ul>
+      <li>A friend at CISPA, where I wrote my master thesis</li>
+      <li class="fragment">He needs the <em>one</em> paper that really sticks</li>
+      <li class="fragment">And he has the vulnerability: <span class="red">memory amnesia</span><br><span class="muted small">at any point in the program, make one memory write disappear</span></li>
+    </ul>
+    <pre class="fragment narrow"><code>x = 1;
+<span class="dropped">x = 2;</span>     <span class="cm">// never happened</span>
+print(x);  <span class="cm">// 1</span></code></pre>
+  </div>
+</section>
+
+<section data-id="a-sudo">
+  <h2>The easy exploit: sudo</h2>
+  <div class="cols">
+    <pre><code>int uid = 0;
+<span class="dropped">uid = getuid();</span>      <span class="cm">// dropped</span>
+if (uid == 0)
+    run_as_root();</code></pre>
+    <ul>
+      <li>A <span class="yellow">win variable</span>: initialised to exactly the value that lets you in</li>
+      <li class="fragment">If it is never overwritten, we win</li>
+      <li class="fragment muted">Privilege escalation. Nice, but local.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-id="a-impact">
+  <h2>We want more than that</h2>
+  <ul>
+    <li>To show real impact: <b>remote code execution</b>. Attack <span class="yellow">SSH</span></li>
+    <li class="fragment red">SSH has no win variable</li>
+    <li class="fragment">sudo was luck: compilers keep values in <b>registers</b>, almost nothing interesting is written to memory</li>
+  </ul>
+</section>
+
+<section data-id="a-stuck">
+  <h2>Two weeks later: nothing</h2>
+  <ul>
+    <li>Several PhD students, scanners for the pattern:<br><span class="muted small">an <code>if</code> on a value where the stale one passes</span></li>
+    <li class="fragment red">No hits. And they want to publish</li>
+  </ul>
+  <div class="cols fragment" style="margin-top:50px">
+    <div class="card"><p class="muted small">Thought 1</p><p>Smarter people have looked at this for two weeks.</p></div>
+    <div class="card"><p class="muted small">Thought 2</p><p class="yellow">We can change memory. That breaks <em>everything</em>.</p></div>
+  </div>
+  <p class="fragment" style="margin-top:40px">So: what have they <b>not</b> looked at?</p>
+</section>
+
+<section data-id="a-angle">
+  <h2>A different approach: control flow</h2>
+  <div class="cols">
+    <div>
+      <p>I cannot just scan like everyone else.</p>
+      <p class="fragment">Memory also holds <span class="yellow">control flow</span>:<br>return addresses are written to the stack.</p>
+      <p class="fragment">Forget SSH. Write <code>hello world</code> and experiment.</p>
+    </div>
+    <div class="fragment">
+      <p class="muted small">First ideas, both dead ends:</p>
+      <ul class="small">
+        <li class="muted">libc initialisation code: too complicated</li>
+        <li><span class="teal">the kernel’s system-call handler</span>: <span class="muted">no result. Remember this one.</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section data-id="a-call">
+  <h2>Every call is a memory write</h2>
+  <div class="cols">
+    <pre><code>int main() {
+    <span class="cm">// call: writes the return address</span>
+    <span class="hl">puts("hello");</span>
+}</code></pre>
+    <ul>
+      <li>The scanners did not look at <code>call</code></li>
+      <li class="fragment">Drop that write: <span class="red">crash</span></li>
+      <li class="fragment muted">On AMD SEV the attacker owns the machine and can switch it off anyway. A crash is worth nothing.</li>
+    </ul>
+  </div>
+</section>
+
+<section data-id="a-replay">
+  <h2>Two functions</h2>
+  <div class="cols">
+    <pre><code>int main() {
+    puts("hello");
+    <span class="hl">puts("bye");</span>   <span class="cm">// drop this return address</span>
+}</code></pre>
+    <pre class="fragment narrow"><code>hello
+bye
+<span class="hl">bye</span></code></pre>
+  </div>
+  <p class="fragment">No crash, and the program behaves differently.</p>
+  <div class="cols fragment">
+    <p>“Then call it again and again. That must break something!”</p>
+    <p class="muted">“Technically, yes. But single-stepping the VM with SEV-Step <span class="small">(built on <span class="teal">SGX-Step</span>)</span> is painful. You get <b class="red">one</b> shot.”</p>
+  </div>
+</section>
+
+<section data-id="a-insight">
+  <h2>Add variables and see what happens</h2>
+  <div class="cols">
+    <pre><code>a = A();   <span class="cm">// returns 10</span>
+<span class="hl">b = B();</span>   <span class="cm">// returns 30, one CacheWarp here</span>
+
+print(a, b);</code></pre>
+    <pre class="fragment narrow"><code><span class="hl">30</span> 30</code></pre>
+  </div>
+  <p class="fragment">As if the return value of the <em>second</em> function were written into the <em>first</em> variable.</p>
+  <blockquote class="fragment" style="margin-top:40px">Take a result from the future and put it in the past.</blockquote>
+</section>
+
+<section class="full" data-id="a-animation">
+  <div class="stage" style="--video-bg:#000">
+    <video src="assets/cachewarp/timewarp.mp4" data-autoplay muted playsinline></video>
+  </div>
+</section>
+
+<section data-id="a-payoff">
+  <h2>Timewarp</h2>
+  <div class="cols">
+    <pre><code>entered = read_password();
+<span class="hl">real    = lookup_password();</span>
+if (entered == real) login();</code></pre>
+    <ul>
+      <li>Passes <em>any</em> comparison between two function results</li>
+      <li class="fragment">That pattern is everywhere: password checks</li>
+      <li class="fragment">SSH: log in with a wrong password. <span class="yellow">Remote code execution</span></li>
+    </ul>
+  </div>
+  <p class="fragment" style="margin-top:50px">Everyone scanned <span class="blue">data</span>. The answer was in <span class="yellow">control flow</span>.</p>
+  <p class="fragment muted small">“I also found something funny in the kernel…” “Whatever, we have the paper.”</p>
+</section>
+
+<section class="divider" data-id="b">
+  <span class="tag">Story B</span>
+  <h1>StackWarp</h1>
+  <p class="venue">USENIX Security ’26 · CVE-2025-29943 · one year later</p>
+</section>
+
+<section data-id="b-message">
+  <h2>A random message, one year later</h2>
+  <div class="chat"><span class="who">16 August 2025 · him</span><p>“Do you still recall which function of sudo you examined for CacheWarp?”</p></div>
+  <div class="chat me fragment"><span class="who">me</span><p>“Sure, here.” <span class="muted">…and I move on.</span></p></div>
+  <div class="chat me fragment"><span class="who">21 August · me, sick and bored in a hotel</span><p>“Wait. Why are you asking? The paper is published. Do you have something new?”</p></div>
+  <div class="chat fragment"><span class="who">8 minutes later</span><p>“Yes. We are looking for one last exploit.”</p></div>
+  <div class="timeline fragment">
+    <div><b>16 Aug</b><span>the question</span></div>
+    <div class="deadline"><b>19 Aug</b><span>paper registration</span></div>
+    <div><b>21 Aug</b><span>I ask back</span></div>
+    <div class="deadline"><b>26 Aug</b><span>submission deadline</span></div>
+  </div>
+</section>
+
+<section data-id="b-primitive">
+  <h2>The new primitive</h2>
+  <ul>
+    <li>Shift the stack pointer <code>rsp</code> up and down, at any point in time</li>
+    <li class="fragment">A ROP chain? Super easy</li>
+    <li class="fragment">But they want a <span class="blue">data-only</span> exploit: assume control-flow integrity is in place</li>
+  </ul>
+  <p class="fragment muted" style="margin-top:50px">In story A, data was the dead end and control flow the answer. Here it is the other way round.</p>
+</section>
+
+<section data-id="b-meme">
+  <h2>Two ways to exploit it</h2>
+  <div class="cols" style="align-items:center">
+    <img class="shot narrow" src="assets/stackwarp/meme.png" alt="Meme: a calm three-step routine labelled data-only attack on getuid (rsp+8, rsp-8) above a chaotic scene labelled ring 0 code execution (break KASLR, kernel ROP chain)" style="height:800px">
+    <div>
+      <p class="fragment"><span class="green">Top:</span> mine. Shift <code>rsp</code>, pop, shift back.</p>
+      <p class="fragment"><span class="red">Bottom:</span> the kernel ROP chain. Break KASLR, juggle file descriptors, …</p>
+    </div>
+  </div>
+</section>
+
+<section data-id="b-stack">
+  <h2>What I had seen a year earlier</h2>
+  <div class="cols">
+    <div>
+      <pre><code><span class="cm">entry_SYSCALL_64:</span>
+   pop  %r8
+<span class="hl">   pop  %rax    <span class="cm">; syscall result</span></span>
+   pop  %rcx
+   pop  %rdx</code></pre>
+      <p class="small">sudo asks <code>getuid()</code>. If the answer is <span class="green">0</span>, we are root.</p>
+      <p class="small muted">The kernel briefly keeps every system-call result on the <b>stack</b>. Next to it sits a saved register that is always 0.</p>
+    </div>
+    <div class="figure">
+      <svg id="stackwarp-stack" class="diagram" viewBox="0 0 900 780"></svg>
+    </div>
+  </div>
+</section>
+
+<section data-id="b-takeaway">
+  <h2>Two hours</h2>
+  <ul>
+    <li>A working proof of concept in about <b>two hours</b></li>
+    <li class="fragment">Too late for the author list: the abstract was already registered. <span class="muted">Acknowledgments and CVE credit instead</span></li>
+    <li class="fragment">The paper was accepted on the first attempt</li>
+  </ul>
+  <p class="fragment" style="margin-top:60px">Knowledge is not lost. The <span class="teal">kernel detail</span> that was useless for CacheWarp was the whole exploit here.</p>
+</section>
+
+<section class="divider" data-id="c">
+  <span class="tag">Story C</span>
+  <h1>Reverse-Bleichenbacher</h1>
+  <p class="venue">NDSS ’27 · RSA PKCS#1 v1.5 · TLS</p>
+</section>
+
+<section data-id="c-history">
+  <h2>Bleichenbacher always comes back</h2>
+  <div class="timeline" style="font-size:0.85em; margin-top:90px">
+    <div><b>1998</b><span>Bleichenbacher’s attack</span></div>
+    <div class="fragment"><b>2016</b><span>DROWN</span></div>
+    <div class="fragment"><b>2017/18</b><span>ROBOT</span></div>
+    <div class="fragment"><b>2019</b><span>9 Lives of Bleichenbacher’s CAT</span></div>
+    <div class="fragment"><b>2023</b><span>Marvin</span></div>
+  </div>
+  <p class="fragment muted" style="margin-top:90px">A padding oracle on RSA PKCS#1 v1.5. We just do not get away from it.</p>
+</section>
+
+<section data-id="c-wild">
+  <h2>A vulnerable server, in the wild</h2>
+  <img class="shot" src="assets/rb/scan-vulnerable.png" alt="Scanner output: vulnerable to ROBOT" style="width:1150px">
+  <div class="cols" style="margin-top:30px; align-items:center">
+    <p>Me: <span class="red">“This is critical. It breaks everything.”</span></p>
+    <div class="fragment"><p class="muted small" style="margin-bottom:8px">A colleague:</p><img class="shot" src="assets/rb/severity-medium.png" alt="Medium: moderate impact, plan to address" style="width:560px"></div>
+  </div>
+  <div class="cols fragment" style="margin-top:20px; align-items:center">
+    <img class="shot narrow" src="assets/rb/not-in-real-time.png" alt="Article: Bleichenbacher 2017 could (probably) not do a MitM in real time" style="width:640px">
+    <p>And the internet agrees with him:<br>the attack is <b>too slow</b> to exploit.</p>
+  </div>
+</section>
+
+<section data-id="c-slow">
+  <h2>Is it really that slow?</h2>
+  <div class="numbers">
+    <b class="red">≈ 1 hour</b><span>the public tool from GitHub, in my lab</span>
+    <b class="fragment peach">≈ 2 minutes</b><span class="fragment">the best published algorithm</span>
+    <b class="fragment green">&lt; 30 seconds</b><span class="fragment">what a browser allows before the handshake times out</span>
+  </div>
+</section>
+
+<section class="full" data-id="c-intro">
+  <h2>How the classic attack works</h2>
+  <div class="stage">
+    <svg id="rb-intro-js" class="diagram" viewBox="0 0 1920 1080"></svg>
+  </div>
+</section>
+
+<section data-id="c-binary">
+  <h2>Binary search. Good enough?</h2>
+  <ul>
+    <li>One query, one yes or no: at best <b>one bit</b></li>
+    <li class="fragment">A perfect binary search over a 2048-bit plaintext: <b>≈ 2000</b> queries</li>
+    <li class="fragment">With false negatives, the state of the art needs <b class="red">≈ 11 000</b></li>
+  </ul>
+  <p class="fragment" style="margin-top:60px">So how do you <span class="yellow">beat binary search</span>?</p>
+</section>
+
+<section data-id="c-need">
+  <h2>What do we actually need?</h2>
+  <div class="bits">
+    <div class="padding">padding</div>
+    <div class="secret">secret</div>
+  </div>
+  <div class="bits-scale"><span>most significant bit</span><span>2048-bit plaintext, 368 bits of it secret</span><span>least significant bit</span></div>
+  <div class="direction">
+    <p class="fragment"><span class="red">Binary search →</span><br><span class="muted small">learns the top bits first: padding we already know</span></p>
+    <p class="fragment" style="text-align:right"><span class="green">← what we want</span><br><span class="muted small">the bottom bits first, then stop</span></p>
+  </div>
+</section>
+
+<section data-id="c-idea">
+  <h2>Multiplication gives the top bits. So… division?</h2>
+  <div class="cols" style="align-items:center">
+    <div>
+      <p>Multiply: learn the <span class="red">most</span> significant bits.</p>
+      <p class="fragment">Then <span class="yellow">divide</span> to learn the <span class="green">least</span> significant ones.</p>
+      <p class="fragment muted">It is 2024, so I ask a chatbot.</p>
+      <p class="fragment red">It tells me the idea does not work.</p>
+    </div>
+    <img class="shot fragment narrow" src="assets/rb/chatbot.png" alt="Chatbot reply: there is a fundamental catch, division does not work in modular arithmetic" style="width:800px">
+  </div>
+</section>
+
+<section class="full" data-id="c-modulo">
+  <h2>What does multiplying by 2⁻¹ do?</h2>
+  <div class="stage">
+    <svg id="rb-modulo-groups" class="diagram" viewBox="0 0 1920 1080"></svg>
+  </div>
+</section>
+
+<section class="full" data-id="c-shift">
+  <h2>Then shift one half into the oracle</h2>
+  <div class="stage">
+    <svg id="rb-shift" class="diagram" viewBox="0 0 1920 1080"></svg>
+  </div>
+</section>
+
+<section data-id="c-formula">
+  <h2>One formula</h2>
+  <p class="formula">s = k <span class="muted">/</span> D + δ</p>
+  <ul>
+    <li><b>1/D</b> with D = 2, 4, 8, …: every query recovers one more of the <span class="green">least</span> significant bits</li>
+    <li class="fragment"><b>δ</b> shifts the half we are testing into the oracle range</li>
+    <li class="fragment">Only 368 of 2048 bits to recover: <b>5.5×</b> less work, <b class="green">6.4×</b> with the other optimisations<br>
+        <span class="muted small">median oracle queries, 2048-bit keys, strict oracle: 11 428 → 1801</span></li>
+  </ul>
+</section>
+
+<section class="full demo" data-id="c-demo-local">
+  <div class="stage">
+    <video src="assets/rb/demo-local.mp4" data-autoplay muted playsinline></video>
+  </div>
+  <p class="caption-bar">Local lab: man-in-the-middle finished in <b class="green">2.5 s</b></p>
+</section>
+
+<section class="full demo" data-id="c-demo-alibaba">
+  <div class="stage">
+    <video src="assets/rb/demo-alibaba.mp4" data-autoplay muted playsinline></video>
+  </div>
+  <p class="caption-bar">A fresh Alibaba Cloud load balancer, default configuration: <b class="green">8.6 s</b>
+    <span class="small muted">reported March 2026, acknowledged, not mitigated as of 28 August 2026</span></p>
+</section>
+
+<section class="full demo" data-id="c-demo-bignox">
+  <div class="stage">
+    <video src="assets/rb/demo-bignox.mp4" data-autoplay muted playsinline></video>
+  </div>
+  <p class="caption-bar">BigNox Android emulator: press “update”, get <b class="red">remote code execution</b>
+    <span class="small muted">injected executable, valid HTTPS certificate, 4096-bit RSA key</span></p>
+</section>
+
+<section class="full demo" data-id="c-demo-ldplayer">
+  <div class="stage">
+    <video src="assets/rb/demo-ldplayer.mp4" data-autoplay muted playsinline></video>
+  </div>
+  <p class="caption-bar">LDPlayer, another popular Android emulator: <b class="red">calculator popped</b>
+    <span class="small muted">orphaned load balancer; this demo is simulated via mitmproxy</span></p>
+</section>
+
+<section data-id="close">
+  <h2>How do we turn a weird bug into a critical exploit?</h2>
+  <div class="stories">
+    <div class="card"><span class="tag">CacheWarp</span><h3>Change the approach</h3><p>Everyone scanned data. Nobody had looked at control flow.</p></div>
+    <div class="card fragment"><span class="tag">StackWarp</span><h3>Knowledge comes back</h3><p>A detail that was useless once became an exploit in two hours.</p></div>
+    <div class="card fragment"><span class="tag">Reverse-Bleichenbacher</span><h3>Turn it around</h3><p>Multiplication finds the top bits. Division finds the ones we need.</p></div>
+  </div>
+  <blockquote class="fragment" style="margin-top:70px">There must be a simple and nice way to exploit this.</blockquote>
+</section>
+
+<section class="title" data-id="questions">
+  <h1>Thank you. Questions?</h1>
+  <div class="contact">
+    <img class="avatar" src="assets/whoami/profile.jpg" alt="Youheng Lü">
+    <a href="https://ylue.de"><img src="assets/whoami/ylue-qr.png" width="392" height="392" alt="Scan to visit my website">ylue.de</a>
+  </div>
+</section>
+
+</div>
+</div>
+
+<script src="vendor/reveal/reveal.js"></script>
+<script src="vendor/reveal/plugin/notes.js"></script>
+<script src="js/deck.js"></script>
+<script src="js/hook-desk.js"></script>
+<script src="js/hook-plan.js"></script>
+<script src="js/hook.js"></script>
+<script src="js/diagrams.js"></script>
+<script>Deck.start();</script>
+</body>
+</html>

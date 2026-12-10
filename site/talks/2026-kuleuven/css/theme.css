@@ -1,0 +1,263 @@
+/* Deck theme. Colours are Catppuccin Mocha (dark, matches the Manim videos)
+   with a Latte (light) variant for bright rooms: press T or open ?theme=light. */
+
+@font-face {
+  font-family: "Caveat";
+  src: url("../vendor/fonts/caveat-latin-400-normal.woff2") format("woff2");
+  font-weight: 400;
+  font-display: block; /* the hook is the first slide: no flash of a fallback font */
+}
+@font-face {
+  font-family: "Caveat";
+  src: url("../vendor/fonts/caveat-latin-700-normal.woff2") format("woff2");
+  font-weight: 700;
+}
+
+:root {
+  --bg: #1e1e2e;
+  --surface: #313244;
+  --border: #45475a;
+  --fg: #cdd6f4;
+  --muted: #a6adc8;
+  --blue: #89b4fa;
+  --mauve: #cba6f7;
+  --green: #a6e3a1;
+  --red: #f38ba8;
+  --yellow: #f9e2af;
+  --teal: #94e2d5;
+  --peach: #fab387;
+  --maroon: #eba0ac;
+  --video-bg: #1e1e2e;
+  --sans: "Inter", "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --mono: "JetBrains Mono", "Cascadia Code", "DejaVu Sans Mono", Consolas, monospace;
+  --hand: "Caveat", "Segoe Print", "Comic Sans MS", cursive;
+}
+:root[data-theme="light"] {
+  --bg: #eff1f5;
+  --surface: #dce0e8;
+  --border: #bcc0cc;
+  --fg: #4c4f69;
+  --muted: #6c6f85;
+  --blue: #1e66f5;
+  --mauve: #8839ef;
+  --green: #40a02b;
+  --red: #d20f39;
+  --yellow: #df8e1d;
+  --teal: #179299;
+  --peach: #fe640b;
+  --maroon: #e64553;
+}
+
+html, body, .reveal-viewport { background: var(--bg); }
+.reveal {
+  font-family: var(--sans);
+  font-size: 44px;
+  color: var(--fg);
+}
+.reveal .slides { text-align: left; }
+.reveal .slides > section, .reveal .slides > section > section {
+  height: 100%;
+  box-sizing: border-box;
+  padding: 50px 90px;
+}
+.reveal h1, .reveal h2, .reveal h3 {
+  font-family: var(--sans);
+  font-weight: 700;
+  color: var(--fg);
+  margin: 0 0 0.6em;
+  line-height: 1.15;
+  text-transform: none;
+}
+.reveal h1 { font-size: 2.1em; }
+.reveal h2 { font-size: 1.45em; }
+.reveal h3 { font-size: 1em; color: var(--muted); font-weight: 600; }
+.reveal p { margin: 0 0 0.7em; line-height: 1.35; }
+.reveal ul, .reveal ol { margin: 0 0 0.6em 1.1em; padding: 0; display: block; }
+.reveal li { margin-bottom: 0.45em; line-height: 1.3; }
+.reveal a { color: var(--blue); text-decoration: none; }
+.reveal .progress { color: var(--mauve); }
+.reveal .slide-number { background: none; color: var(--muted); font-size: 22px; }
+
+.muted { color: var(--muted); }
+.small { font-size: 0.7em; }
+.blue { color: var(--blue); } .mauve { color: var(--mauve); } .green { color: var(--green); }
+.red { color: var(--red); } .yellow { color: var(--yellow); } .teal { color: var(--teal); }
+.peach { color: var(--peach); }
+
+/* ── Slide kinds ───────────────────────────────────────────── */
+section.title, section.divider, section.quote {
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+}
+section.divider .tag {
+  font-family: var(--mono);
+  font-size: 0.8em;
+  color: var(--mauve);
+  margin-bottom: 0.4em;
+}
+section.divider .venue { color: var(--muted); }
+section.quote blockquote, .reveal blockquote {
+  font-family: var(--hand);
+  font-size: 2.2em;
+  line-height: 1.15;
+  color: var(--yellow);
+  border: 0;
+  box-shadow: none;
+  background: none;
+  width: auto;
+  margin: 0;
+  padding: 0;
+  font-style: normal;
+}
+
+.cols { display: flex; gap: 70px; align-items: flex-start; }
+.cols > * { flex: 1; min-width: 0; }
+.cols > .narrow { flex: 0 0 auto; }
+
+.card {
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 28px 36px;
+}
+.stories { display: flex; gap: 40px; margin-top: 40px; }
+.stories .card { flex: 1; }
+.stories .card h3 { color: var(--fg); margin-bottom: 0.3em; }
+.stories .card .tag { font-family: var(--mono); color: var(--mauve); font-size: 0.7em; }
+.stories .card p { font-size: 0.72em; color: var(--muted); margin: 0.2em 0 0; }
+
+.avatar { width: 380px; height: 380px; border-radius: 50%; object-fit: cover; border: 6px solid var(--border); }
+.contact { display: flex; align-items: flex-start; gap: 70px; }
+.contact a { display: grid; gap: 16px; text-align: center; }
+
+.chat {
+  background: var(--surface);
+  border-left: 8px solid var(--blue);
+  border-radius: 0 16px 16px 0;
+  padding: 20px 32px;
+  margin: 0 0 24px;
+  max-width: 1300px;
+}
+.chat.me { border-left-color: var(--green); margin-left: 120px; }
+.chat .who { font-size: 0.6em; color: var(--muted); font-family: var(--mono); }
+.chat p { margin: 0.15em 0 0; }
+
+.timeline { display: flex; gap: 0; margin-top: 30px; font-size: 0.7em; }
+.timeline > div { flex: 1; border-top: 6px solid var(--border); padding-top: 14px; position: relative; }
+.timeline > div::before {
+  content: ""; position: absolute; top: -17px; left: 0;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--mauve);
+}
+.timeline > div.deadline::before { background: var(--red); }
+.timeline b { display: block; font-family: var(--mono); color: var(--fg); }
+.timeline span { color: var(--muted); }
+
+/* ── Code ──────────────────────────────────────────────────── */
+.reveal pre {
+  font-family: var(--mono);
+  font-size: 0.72em;
+  line-height: 1.4;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: 16px;
+  padding: 26px 34px;
+  margin: 0 0 0.7em;
+  width: auto;
+  box-shadow: none;
+  white-space: pre;
+}
+.reveal code { font-family: var(--mono); }
+.reveal :not(pre) > code { background: var(--surface); border-radius: 8px; padding: 0.05em 0.3em; font-size: 0.9em; }
+.reveal pre .hl { background: color-mix(in srgb, var(--yellow) 25%, transparent); border-radius: 6px; }
+.reveal pre .dropped { color: var(--red); text-decoration: line-through; }
+.reveal pre .cm { color: var(--muted); }
+
+/* ── Media ─────────────────────────────────────────────────── */
+/* Full-slide video area. Videos are 16:9 with a #1e1e2e or black background. */
+.stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 800px;
+  margin: 0 auto;
+  background: var(--video-bg);
+  border-radius: 16px;
+  overflow: hidden;
+}
+section.full { padding: 0 !important; }
+section.full .stage { max-height: none; height: 100%; border-radius: 0; }
+section.full > h2 {
+  position: absolute; z-index: 2; top: 36px; left: 60px; margin: 0;
+  font-size: 0.9em; color: var(--muted);
+}
+.stage video, .stage svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.step-marker { display: none !important; }
+
+.approach-badge {
+  position: absolute; z-index: 3; top: 36px; right: 60px;
+  font-family: var(--mono); font-size: 0.55em;
+  color: var(--bg); background: var(--peach);
+  border-radius: 10px; padding: 6px 18px;
+}
+
+/* ── Hand-drawn SVG (hook) ─────────────────────────────────── */
+#hook-stage { background: var(--bg); }
+#hook-sketch .pencil-shadow { fill: var(--fg); opacity: .14; }
+
+/* ── JS-driven diagrams (number line, stack) ───────────────── */
+.diagram text { font-family: var(--sans); fill: var(--fg); }
+.diagram .mono { font-family: var(--mono); }
+.diagram .it { font-style: italic; font-family: Georgia, "Times New Roman", serif; }
+
+.todo {
+  border: 3px dashed var(--peach);
+  border-radius: 16px;
+  padding: 20px 30px;
+  color: var(--peach);
+  font-size: 0.7em;
+}
+.diagram .axis { stroke: var(--muted); stroke-width: 4; stroke-linecap: round; }
+.diagram .arrow { stroke: var(--teal); stroke-width: 6; stroke-linecap: round; }
+.diagram .arrowhead { fill: var(--teal); }
+.diagram .box { fill-opacity: 0.35; }
+.diagram .slot { fill: var(--surface); stroke: var(--border); stroke-width: 4; }
+.diagram .faded { opacity: 0.45; }
+.diagram .caption { fill: var(--muted); }
+.diagram .muted { fill: var(--muted); }
+.cell { fill: var(--blue); stroke: var(--blue); fill-opacity: 0.12; stroke-width: 3; }
+.cell.on { fill-opacity: 0.4; }
+.diagram .c-blue { fill: var(--blue); stroke: var(--blue); }
+.diagram .c-mauve { fill: var(--mauve); stroke: var(--mauve); }
+.diagram .c-green { fill: var(--green); stroke: var(--green); }
+.diagram .c-red { fill: var(--red); stroke: var(--red); }
+.diagram .c-yellow { fill: var(--yellow); stroke: var(--yellow); }
+.diagram .c-teal { fill: var(--teal); stroke: var(--teal); }
+.diagram .c-peach { fill: var(--peach); stroke: var(--peach); }
+.diagram .c-maroon { fill: var(--maroon); stroke: var(--maroon); }
+.diagram path.brace { fill: none; stroke-width: 4; stroke-linecap: round; }
+.diagram text[class] { stroke: none; }
+.figure { position: relative; }
+.figure svg { display: block; width: 100%; height: auto; }
+
+/* ── Screenshots, demo recordings, big numbers ─────────────── */
+.shot { display: block; border: 2px solid var(--border); border-radius: 12px; }
+/* Demo recordings are full-screen captures, so the caption gets its own strip below the video. */
+section.demo .stage { height: 940px; --video-bg: var(--bg); }
+.reveal .caption-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 140px; margin: 0;
+  box-sizing: border-box; padding-top: 26px; text-align: center; font-size: 0.85em; line-height: 1.25;
+}
+.reveal .caption-bar .small { display: block; font-size: 0.65em; }
+.numbers { display: grid; grid-template-columns: auto 1fr; gap: 26px 60px; align-items: baseline; margin-top: 40px; }
+.numbers b { font-size: 1.9em; font-family: var(--mono); text-align: right; white-space: nowrap; }
+.numbers span { color: var(--muted); }
+.formula { font-family: Georgia, "Times New Roman", serif; font-style: italic; font-size: 3.2em; text-align: center; margin: 30px 0 50px; }
+
+/* RSA plaintext: padding in front, secret at the end (widths in bits) */
+.bits { display: flex; height: 130px; margin: 70px 0 18px; font-weight: 600; }
+.bits > div { display: flex; align-items: center; justify-content: center; border: 4px solid; border-radius: 10px; }
+.bits .padding { flex: 1680; color: var(--red); background: color-mix(in srgb, var(--red) 18%, transparent); }
+.bits .secret { flex: 368; color: var(--green); background: color-mix(in srgb, var(--green) 22%, transparent); }
+.bits-scale { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 0.65em; color: var(--muted); }
+.direction { display: flex; justify-content: space-between; margin-top: 50px; }

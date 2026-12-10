@@ -1,0 +1,33 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Publishes a reveal.js deck under site/talks/<slug>/ without its speaker material.
+# Usage: scripts/import_talk <slides directory> <slug>
+
+require 'fileutils'
+
+abort "Usage: #{$PROGRAM_NAME} <slides directory> <slug>" unless ARGV.length == 2
+
+source = File.expand_path(ARGV[0])
+slug = ARGV[1]
+abort "Invalid slug: #{slug}" unless slug.match?(/\A[a-z0-9][a-z0-9-]*\z/)
+abort "No index.html in #{source}" unless File.file?(File.join(source, 'index.html'))
+
+# Sanitise before anything is written, so a deck this script cannot clean is never published.
+html = File.read(File.join(source, 'index.html'), encoding: 'UTF-8')
+notes = html.scan(/<aside\b[^>]*\bclass="[^"]*\bnotes\b/).length
+# Speaker notes and authoring comments would otherwise be readable in the page source.
+html.gsub!(%r{^[ \t]*<aside\b[^>]*\bclass="[^"]*\bnotes\b[^>]*>.*?</aside>[ \t]*\n?}m, '')
+html.gsub!(/^[ \t]*<!--.*?-->[ \t]*\n?/m, '')
+abort 'Speaker notes or comments survived; the deck markup is not what this script expects' if html.match?(/<aside|<!--|data-notes/)
+
+target = File.join(File.expand_path('..', __dir__), 'site/talks', slug)
+FileUtils.mkdir_p(target)
+# Only what the browser loads is published, plus the licences of the vendored code and fonts.
+# The unsanitised index.html and anything else kept beside the deck stay behind.
+runtime = %w[*.css *.js *.woff2 *.png *.jpg *.jpeg *.webp *.svg *.gif *.mp4 *.webm LICENSE*]
+system('rsync', '-a', '--delete-excluded', '--prune-empty-dirs', '--exclude=.*', '--include=*/',
+       *runtime.map { |pattern| "--include=#{pattern}" }, '--exclude=*',
+       "#{source}/", "#{target}/", exception: true)
+File.write(File.join(target, 'index.html'), html)
+puts "Published #{target} (#{notes} speaker notes removed)"

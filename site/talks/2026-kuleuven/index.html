@@ -201,7 +201,7 @@ print(a, b);</code></pre>
 
 <section class="full" data-id="a-animation">
   <div class="stage" style="--video-bg:#000">
-    <video src="assets/cachewarp/timewarp.mp4" data-autoplay muted playsinline></video>
+    <video src="assets/cachewarp/timewarp.mp4" data-play-on-advance muted playsinline></video>
   </div>
 </section>
 
@@ -355,7 +355,7 @@ if (entered == real) login();</code></pre>
   </div>
   <div class="bits-scale"><span>most significant bit</span><span>2048-bit plaintext, 368 bits of it secret</span><span>least significant bit</span></div>
   <div class="direction">
-    <p class="fragment"><span class="red">Binary search →</span><br><span class="muted small">learns the top bits first: padding we already know</span></p>
+    <p class="fragment"><span class="red">Binary search →</span><br><span class="muted small">learns the top bits first: padding we don't care about</span></p>
     <p class="fragment" style="text-align:right"><span class="green">← what we want</span><br><span class="muted small">the bottom bits first, then stop</span></p>
   </div>
 </section>
@@ -400,14 +400,14 @@ if (entered == real) login();</code></pre>
 
 <section class="full demo" data-id="c-demo-local">
   <div class="stage">
-    <video src="assets/rb/demo-local.mp4" data-autoplay muted playsinline></video>
+    <video src="assets/rb/demo-local.mp4" data-play-on-advance muted playsinline></video>
   </div>
   <p class="caption-bar">Local lab: man-in-the-middle finished in <b class="green">2.5 s</b></p>
 </section>
 
 <section class="full demo" data-id="c-demo-alibaba">
   <div class="stage">
-    <video src="assets/rb/demo-alibaba.mp4" data-autoplay muted playsinline></video>
+    <video src="assets/rb/demo-alibaba.mp4" data-play-on-advance muted playsinline></video>
   </div>
   <p class="caption-bar">A fresh Alibaba Cloud load balancer, default configuration: <b class="green">8.6 s</b>
     <span class="small muted">reported March 2026, acknowledged, not mitigated as of 28 August 2026</span></p>
@@ -415,7 +415,7 @@ if (entered == real) login();</code></pre>
 
 <section class="full demo" data-id="c-demo-bignox">
   <div class="stage">
-    <video src="assets/rb/demo-bignox.mp4" data-autoplay muted playsinline></video>
+    <video src="assets/rb/demo-bignox.mp4" data-play-on-advance muted playsinline></video>
   </div>
   <p class="caption-bar">BigNox Android emulator: press “update”, get <b class="red">remote code execution</b>
     <span class="small muted">injected executable, valid HTTPS certificate, 4096-bit RSA key</span></p>
@@ -423,7 +423,7 @@ if (entered == real) login();</code></pre>
 
 <section class="full demo" data-id="c-demo-ldplayer">
   <div class="stage">
-    <video src="assets/rb/demo-ldplayer.mp4" data-autoplay muted playsinline></video>
+    <video src="assets/rb/demo-ldplayer.mp4" data-play-on-advance muted playsinline></video>
   </div>
   <p class="caption-bar">LDPlayer, another popular Android emulator: <b class="red">calculator popped</b>
     <span class="small muted">orphaned load balancer; this demo is simulated via mitmproxy</span></p>

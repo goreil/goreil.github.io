@@ -20,6 +20,7 @@ const Deck = (() => {
   }
 
   function enterSlide(slide) {
+    if (slide.querySelector("video[data-play-on-advance]")) Reveal.navigateFragment(-1);
     for (const [host, show] of steppers) {
       if (!slide.contains(host)) continue;
       const index = host.querySelectorAll(":scope > .step-marker.visible").length;
@@ -152,6 +153,16 @@ const Deck = (() => {
 
   function start() {
     initTheme();
+    for (const video of document.querySelectorAll("video[data-play-on-advance]")) {
+      steps(video.parentElement, 2, (step) => {
+        if (step === 1) {
+          video.play();
+        } else {
+          video.pause();
+          video.currentTime = 0;
+        }
+      });
+    }
     Reveal.initialize({
       width: 1920,
       height: 1080,

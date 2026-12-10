@@ -182,7 +182,7 @@
     paper.appendChild(scrap);
     for (ops of cues) exit();
 
-    Deck.steps(svg.parentElement, cues.length, (index, { animate }) => {
+    Deck.steps(svg.parentElement, cues.length + 1, (step, { animate }) => {
         cancelAnimationFrame(frame);
         hide();
         flip = 0;
@@ -190,6 +190,11 @@
         for (let i = cues.length - 1; i >= 0; --i) {
             for (let j = cues[i].length - 1; j >= 0; --j) cues[i][j].reset?.();
         }
+        if (step === 0) {
+            title.textContent = "A zero on a sheet of paper. Advance to start the drawing.";
+            return;
+        }
+        const index = step - 1;
         title.textContent = captions[index];
         const play = animate && !matchMedia("(prefers-reduced-motion: reduce)").matches;
         for (let i = 0; i < index + (play ? 0 : 1); ++i) {

@@ -1,0 +1,29 @@
+"https://www.schutzwerk.com/en/blog/stackwarp-cve-2025-29943-amd-sev-exploit/":
+  image: /images/writing/stackwarp.webp
+  links:
+    - type: website
+      label: Website
+      url: https://stackwarpattack.com/
+    - type: slides
+      label: KU Leuven slides
+      url: /talks/2026-kuleuven/
+
+"https://www.schutzwerk.com/blog/meltdown-in-a-can/":
+  image: /images/writing/meltdown-in-a-can.webp
+  links:
+    - type: paper
+      label: Meltdown paper
+      url: https://meltdownattack.com/meltdown.pdf
+
+"https://www.schutzwerk.com/blog/cachewarp/":
+  image: /images/writing/cachewarp.webp
+  links:
+    - type: paper
+      label: CacheWarp paper
+      url: "/#paper-zhang2024cachewarp"
+    - type: website
+      label: Website
+      url: https://cachewarpattack.com/
+
+"https://saarsec.rocks/2023/01/08/REALWORLDCTF5-SealUnseal.html":
+  image: /images/writing/saarsec.svg

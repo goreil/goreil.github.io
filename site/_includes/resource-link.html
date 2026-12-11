@@ -1,0 +1,7 @@
+{%- assign first_char = include.url | slice: 0 -%}
+{%- if first_char == '/' -%}
+  {%- assign href = include.url | relative_url -%}
+{%- else -%}
+  {%- assign href = include.url -%}
+{%- endif -%}
+<a class="resource-link resource-link--{{ include.type | escape }}" href="{{ href | escape }}"><i class="{{ site.data.resource_icons[include.type] | default: 'fas fa-link' }}" aria-hidden="true"></i> {{ include.label | escape }}</a>

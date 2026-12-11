@@ -15,6 +15,8 @@ python3 -m http.server 4000 --directory _site
 
 Open <http://localhost:4000>. Each build reads the pinned `blog_and_cv` checkout: research interests from `00-summary.tex`, publications from `own-bib.bib`, and blog links from `05-technical-writing.tex` and `05-blogposts.tex`. Edit those sources upstream, then update the submodule revision here. The downloadable CV comes from `cv-llt.pdf`; the sidebar portrait lives separately at `site/images/profile.jpg`.
 
+Publication logos and related links live in `site/_data/paper_details.yml`, keyed by bibliography key. Blog previews and related links live in `site/_data/writing_details.yml`, keyed by the original article URL. Images are served locally; adding a CV entry without these extras still produces a text listing.
+
 ## Talks
 
 Slide decks are committed under `site/talks/<slug>/` and listed in `site/talks.html`. To publish or refresh a reveal.js deck:

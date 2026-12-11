@@ -7,10 +7,18 @@ author_profile: true
 <p>Selected technical articles and write-ups, linked to their original publications.</p>
 {% assign years = site.data.cv.writing | group_by: 'year' %}
 {% for year in years %}
-  <h2 class="archive__subtitle">{{ year.name }}</h2>
-  <ul>
-    {% for article in year.items %}
-      <li><a href="{{ article.url | escape }}">{{ article.title | escape }}</a></li>
-    {% endfor %}
-  </ul>
+  <h2 class="research-year">{{ year.name }}</h2>
+  {% for article in year.items %}
+    {% assign details = site.data.writing_details[article.url] %}
+    <article class="research-entry research-entry--writing">
+      {% if details.image %}<img class="writing-image" src="{{ details.image | relative_url | escape }}" alt="" loading="lazy" decoding="async">{% endif %}
+      <div class="research-entry__body">
+        <h3>{{ article.title | escape }}</h3>
+        <div class="resource-links">
+          {% include resource-link.html type="blog" label="Read article" url=article.url %}
+          {% for link in details.links %}{% include resource-link.html type=link.type label=link.label url=link.url %}{% endfor %}
+        </div>
+      </div>
+    </article>
+  {% endfor %}
 {% endfor %}

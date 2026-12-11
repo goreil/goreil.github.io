@@ -1,9 +1,29 @@
 Lue2026ReverseBleichenbacher:
   venue: Accepted at the 2027 Network and Distributed System Security Symposium (NDSS)
   pdf: /files/papers/reverse-bleichenbacher.pdf
+  record_label: IACR ePrint
+  links:
+    - type: slides
+      label: KU Leuven slides
+      url: /talks/2026-kuleuven/
 Weber2025SCASE:
   venue: 34th USENIX Security Symposium (USENIX Security 2025)
   pdf: /files/papers/scase.pdf
 zhang2024cachewarp:
   venue: 33rd USENIX Security Symposium (USENIX Security 2024)
   pdf: /files/papers/cachewarp.pdf
+  # CC0 logo by Lea Mosbach: https://cachewarpattack.com/logo.svg
+  image: /images/papers/cachewarp.svg
+  links:
+    - type: website
+      label: Website
+      url: https://cachewarpattack.com/
+    - type: blog
+      label: SCHUTZWERK write-up
+      url: https://www.schutzwerk.com/blog/cachewarp/
+    - type: video
+      label: USENIX talk (7:25)
+      url: https://youtu.be/34qHV9fxO8s?t=445
+    - type: slides
+      label: Talk slides
+      url: https://www.usenix.org/system/files/usenixsecurity24_slides-zhang-ruiyi.pdf

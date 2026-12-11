@@ -5,7 +5,7 @@ permalink: /blog/
 author_profile: true
 ---
 <p>Selected technical articles and write-ups, linked to their original publications.</p>
-{% assign years = site.data.cv.writing | group_by: 'year' %}
+{% assign years = site.data.writing | concat: site.data.cv.writing | group_by: 'year' | sort: 'name' | reverse %}
 {% for year in years %}
   <h2 class="research-year">{{ year.name }}</h2>
   {% for article in year.items %}

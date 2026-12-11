@@ -27,6 +27,16 @@ scripts/import_talk ../2026_12_kuleuven/slides 2026-kuleuven
 
 The script copies only what the browser loads and removes speaker notes and HTML comments from `index.html`.
 
+## Interactive articles
+
+Self-contained articles are committed under `site/blog/<slug>/` and listed in `site/_data/writing.yml`. To publish or refresh one:
+
+```sh
+scripts/import_post ../reversebleichenbacher.com reverse-bleichenbacher
+```
+
+The script copies only what the browser loads, points the article's paper links at the PDF this site already serves, and adds a link back to the homepage.
+
 ## Deployment
 
 Select **GitHub Actions** in **Settings → Pages → Build and deployment**. The workflow checks out the pinned private CV with a read-only SSH deploy key: its public key belongs in `goreil/blog_and_cv` under **Settings → Deploy keys**, and its private key in this site's `CV_DEPLOY_KEY` Actions secret. The workflow builds on pushes to `main` and uploads only `_site/`. The CV source checkout, historical drafts, and previous Hugo blog are not published.

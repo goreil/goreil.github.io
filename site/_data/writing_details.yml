@@ -1,3 +1,13 @@
+"/blog/reverse-bleichenbacher/":
+  image: /images/writing/reverse-bleichenbacher.webp
+  links:
+    - type: paper
+      label: Reverse-Bleichenbacher paper
+      url: "/#paper-Lue2026ReverseBleichenbacher"
+    - type: slides
+      label: KU Leuven slides
+      url: /talks/2026-kuleuven/
+
 "https://www.schutzwerk.com/en/blog/stackwarp-cve-2025-29943-amd-sev-exploit/":
   image: /images/writing/stackwarp.webp
   links:

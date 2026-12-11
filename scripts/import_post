@@ -1,0 +1,39 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Publishes a static, self-contained article under site/blog/<slug>/.
+# Usage: scripts/import_post <article directory> <slug>
+
+require 'fileutils'
+
+# Files the article links to beside itself but that this site already serves elsewhere.
+HOSTED = { 'rb_eprint.pdf' => '../../files/papers/reverse-bleichenbacher.pdf' }.freeze
+
+abort "Usage: #{$PROGRAM_NAME} <article directory> <slug>" unless ARGV.length == 2
+
+source = File.expand_path(ARGV[0])
+slug = ARGV[1]
+abort "Invalid slug: #{slug}" unless slug.match?(/\A[a-z0-9][a-z0-9-]*\z/)
+abort "No index.html in #{source}" unless File.file?(File.join(source, 'index.html'))
+
+html = File.read(File.join(source, 'index.html'), encoding: 'UTF-8')
+html.gsub!(/^[ \t]*<!--.*?-->[ \t]*\n?/m, '')
+HOSTED.each { |file, url| html.gsub!(%(href="#{file}"), %(href="#{url}")) }
+# The article is written as a standalone site; here it needs a way back to the portfolio.
+home = %(<header class="hero">\n  <p class="byline"><a href="../../">← Youheng Lü: publications, talks and blog</a></p>)
+html.sub!('<header class="hero">', home) or abort 'No <header class="hero"> to put the home link in'
+# A relative link to a file that is not copied below would be dead once published.
+dead = html.scan(/\b(?:href|src)="(?![a-z]+:|#|\.\.\/)([^"]+)"/).flatten
+           .reject { |path| path.match?(/\.(?:css|js|woff2|png|jpe?g|webp|svg|gif|mp4|webm)\z/) }
+abort "Links to files that would not be published: #{dead.uniq.join(', ')}" unless dead.empty?
+
+target = File.join(File.expand_path('..', __dir__), 'site/blog', slug)
+FileUtils.mkdir_p(target)
+# Only what the browser loads is published, plus the licences of the vendored fonts.
+runtime = %w[*.css *.js *.woff2 *.png *.jpg *.jpeg *.webp *.svg *.gif *.mp4 *.webm LICENSE*]
+system('rsync', '-a', '--delete-excluded', '--prune-empty-dirs', '--exclude=.*',
+       '--exclude=/test/', '--exclude=/node_modules/', '--include=*/',
+       *runtime.map { |pattern| "--include=#{pattern}" }, '--exclude=*',
+       "#{source}/", "#{target}/", exception: true)
+File.write(File.join(target, 'index.html'), html)
+puts "Published #{target}"

@@ -3,6 +3,9 @@ Lue2026ReverseBleichenbacher:
   pdf: /files/papers/reverse-bleichenbacher.pdf
   record_label: IACR ePrint
   links:
+    - type: blog
+      label: Interactive explainer
+      url: /blog/reverse-bleichenbacher/
     - type: slides
       label: KU Leuven slides
       url: /talks/2026-kuleuven/

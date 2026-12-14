@@ -102,6 +102,7 @@
 
     // The bug is a prop. The opening close-up is the very scrap which is later slid across the
     // desk, carried to the plan and stuck beside Hello World. It hides whatever it lies on.
+    // By the time it travels it carries the CacheWarp logo: the scrap is the exploit.
     const scrap = element("g", paper);
     const hairlines = [];
     function hair(d, color, width, parent = scrap) {
@@ -119,6 +120,14 @@
     for (const [x, y] of [[536,310],[551,313],[549,304],[539,319]]) {
         hair(`M${x} ${y}l.55 -.25 .4 .4`, "muted", .45, crumbs);
     }
+    // The logo sits centred on the cell. Its die opens under a fresh one like a drain; the chip
+    // around it only appears once the write has been lost for the second time.
+    const logo = element("g", scrap, { transform: "translate(545 308) scale(.14) translate(-156.1 -156.1)" });
+    const chip = element("path", logo, { d: hookLogo.chip, class: "cachewarp", opacity: 0 });
+    const die = element("g", logo, { visibility: "hidden" });
+    element("rect", die, { x: 78.7, y: 78.9, width: 154.8, height: 154.4, rx: 3, class: "cachewarp" });
+    const swirl = element("path", die, { d: hookLogo.swirl, fill: "var(--bg)" });
+    element("circle", die, { cx: 156.1, cy: 156.1, r: 22.3, class: "cachewarp" });
     const camera = t => {
         // Hairlines drawn for the close-up would vanish at desk scale: thicken them on the way out.
         for (const [node, width] of hairlines) node.setAttribute("stroke-width", width * mix(1, 1.7, t));
@@ -152,10 +161,27 @@
         crumbs.setAttribute("opacity", t);
         crumbs.setAttribute("transform", `translate(${1.8*t} ${1.2*t})`);
     }
+    const span = (t, a, b) => ease(Math.min(1, Math.max(0, (t - a) / (b - a))));
+    // The die opens, the one is wound into its eye. Then either the die closes over a restored
+    // zero, or (the last time) it stays and the rest of the chip settles around it.
+    function warp(one, last, t) {
+        const open = span(t, 0, .25) - (last ? 0 : span(t, .75, 1));
+        const gulp = span(t, .2, .7);
+        die.setAttribute("visibility", open > 0 ? "visible" : "hidden");
+        die.setAttribute("transform", `translate(156.1 156.1) scale(${open}) translate(-156.1 -156.1)`);
+        // Two decelerating turns: the swirl comes to rest exactly as the logo has it.
+        swirl.setAttribute("transform", `rotate(${720 * t * (2 - t)} 156.1 156.1)`);
+        one.setAttribute("transform", `translate(545 308) rotate(${400 * gulp}) scale(${1 - gulp}) translate(-545 -308)`);
+        if (gulp === 1) ink(one, 0);
+        if (last) {
+            crumbs.setAttribute("opacity", 1 - span(t, .45, .75));
+            chip.setAttribute("opacity", span(t, .65, 1));
+        } else rub(1 - span(t, .75, 1));
+    }
     pen.cue(1);
     pause(450);
     // Once could be a slip of the pencil. The second, brisker attempt makes it a rule:
-    // whatever gets written here, the paper takes it back.
+    // whatever gets written here is swallowed. And the rule has a name.
     for (const pace of [1, .6]) {
         op(pace < 1 ? 260 : 0, t => {
             flip = ease(t);
@@ -171,10 +197,11 @@
             worldTip(544 + 12 * Math.sin(Math.PI * t), 319 - 25*t, 1);
         }, () => { flip = 0; });
         const one = stroke("M537.5 302.5L545.5 295.6Q545.1 306 545.8 320", "fg", 1.9, scrap, 700 * pace);
-        travel(564, 294, 360 * pace);
-        pause(800);
-        op(680 * pace, t => { ink(one, 1 - ease(t)); rub(1 - ease(t)); }, () => { ink(one, 0); rub(0); });
-        pause(450);
+        travel(573, 291, 360 * pace);
+        pause(600);
+        const last = pace < 1;
+        op(last ? 1800 : 1500, t => warp(one, last, t), () => warp(one, last, 1), () => warp(one, last, 0));
+        pause(last ? 700 : 450);
     }
     pen.cue(2);
     transform(paper, 1100, camera);

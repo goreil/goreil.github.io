@@ -204,6 +204,7 @@ section.full > h2 {
 /* ── Hand-drawn SVG (hook) ─────────────────────────────────── */
 #hook-stage { background: var(--bg); }
 #hook-sketch .pencil-shadow { fill: var(--fg); opacity: .14; }
+#hook-sketch .cachewarp { fill: #eb3300; } /* the logo keeps its own colour in both themes */
 
 /* ── JS-driven diagrams (number line, stack) ───────────────── */
 .diagram text { font-family: var(--sans); fill: var(--fg); }

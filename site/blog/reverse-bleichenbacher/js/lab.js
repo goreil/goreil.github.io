@@ -81,7 +81,7 @@ export function createLab(root, cfg) {
   if (has("setup")) {
     rows.push(`<div class="row setup">
       <label>N <input name="N" type="number" min="5" max="${MAX_N}"></label>
-      <label>B <input name="B" type="number" min="1"></label>
+      <label>window width <input name="B" type="number" min="1"></label>
       <label>candidates from <input name="a" type="number" min="1"></label>
       <label>to <input name="b" type="number" min="1"></label>
       <label class="check"><input name="odd" type="checkbox"> odd only</label>
@@ -230,6 +230,12 @@ export function createLab(root, cfg) {
     const yes = image >= st.lo && image < st.hi;
     st.history.push({ cands: st.cands, log: st.log });
     const rest = st.cands.filter((_, i) => !!st.an.hit[i] === yes);
+    const gone = st.cands.filter((_, i) => !!st.an.hit[i] !== yes);
+    answer = {
+      gone: analyze(gone, st.mult, st.N, st.lo, st.hi).classes,
+      ranks: new Map(st.an.classes.map((group, rank) => [group.v, rank])),
+      before: `<g class="zoom">${zoomParts()}</g><g class="top">${topParts()}</g>`,
+    };
     st.log = [...st.log, { expr: st.error ? String(st.mult.s) : st.expr.trim(), yes, before: st.cands.length, after: rest.length }];
     st.cands = rest;
     st.verdict = yes;
@@ -271,7 +277,10 @@ export function createLab(root, cfg) {
     st.an = analyze(st.cands, st.mult, st.N, st.lo, st.hi);
     syncControls(keepText);
     cancelAnimationFrame(frame);
-    if (animate && !st.error && !reducedMotion()) play();
+    const judged = answer;
+    answer = null;
+    if (judged && !reducedMotion()) playAnswer(judged);
+    else if (animate && !st.error && !reducedMotion()) play();
     else drawStage();
     drawReadout();
     drawBits();
@@ -332,6 +341,7 @@ export function createLab(root, cfg) {
   const colour = (v, rank) => (st.mult.q === 1 ? "kx" : `k${(st.mult.q <= PALETTE ? v : rank) % PALETTE}`);
   let geo = null; // zoom-strip geometry of the last static drawing
   let flash = ""; // "yes" | "no": the window flashes once, in the drawing right after an answer
+  let answer = null; // { gone, ranks, before }: the picture an answer was given on, until the next drawing plays it back
   let frame = 0;
 
   const bar = (lo, hi, y, cls, data = "") => {
@@ -345,7 +355,7 @@ export function createLab(root, cfg) {
 
   function frameParts() {
     const { N, lo, hi } = st;
-    const labels = st.B ? [`2B = ${lo}`, `3B = ${hi}`] : [lo, hi];
+    const zeroFits = X(lo) - 3 - String(lo).length * 7 > PAD_L + 8;
     return `
       <rect class="oracle" x="${X(lo)}" y="${yLanes - 8}" width="${X(hi) - X(lo)}" height="${yBot - yLanes + 16}" rx="4"/>
       <line class="axis" x1="${PAD_L}" x2="${PAD_L + LW}" y1="${yTop}" y2="${yTop}"/>
@@ -353,10 +363,10 @@ export function createLab(root, cfg) {
       <text class="row-title" x="8" y="${yTop + 5}">x</text>
       <text class="row-title" x="8" y="${yBot + 5}">x·s</text>
       <text class="tick" x="${PAD_L + LW}" y="${yTop + 18}" text-anchor="end">N = ${N}</text>
-      <text class="tick" x="${PAD_L}" y="${yBot + 18}" text-anchor="middle">0</text>
+      ${zeroFits ? `<text class="tick" x="${PAD_L}" y="${yBot + 18}" text-anchor="middle">0</text>` : ""}
       <text class="tick" x="${PAD_L + LW}" y="${yBot + 18}" text-anchor="middle">${N}</text>
-      <text class="tick oracle-tick" x="${X(lo) - 3}" y="${yBot + 18}" text-anchor="end">${labels[0]}</text>
-      <text class="tick oracle-tick" x="${X(hi) + 3}" y="${yBot + 18}">${labels[1]}</text>
+      <text class="tick oracle-tick" x="${X(lo) - 3}" y="${yBot + 18}" text-anchor="end">${lo}</text>
+      <text class="tick oracle-tick" x="${X(hi) + 3}" y="${yBot + 18}">${hi}</text>
       <text class="oracle-label" x="${(X(lo) + X(hi)) / 2}" y="${yBot + 36}" text-anchor="middle">the oracle says YES in here</text>`;
   }
 
@@ -528,6 +538,50 @@ export function createLab(root, cfg) {
     frame = requestAnimationFrame(tick);
   }
 
+  // The way back, after an answer: what it rules out fades where it landed, and the rest
+  // returns to the top line, onto the candidates it came from. Only then do the images of the
+  // narrowed set fade back in below, so that nothing seems to jump down again.
+  function playAnswer({ gone, ranks, before }) {
+    const kept = st.an.classes;
+    const count = (classes) => classes.reduce((sum, group) => sum + group.runs.length, 0);
+    if (count(kept) + count(gone) > 300) return drawStage();
+    // t = 1: on the bottom line, where the multiplier put them; t = 0: back at their own values.
+    const shapes = (classes, t) => {
+      const parts = [];
+      for (const group of classes) {
+        const rank = ranks.get(group.v), cls = `piece ${colour(group.v, rank)}`;
+        for (const run of group.runs) {
+          parts.push(...runParts(run, run.x0 + t * (run.u0 - run.x0), run.d + t * (run.step - run.d), yTop + t * (laneY(rank) - yTop), cls, "", false));
+        }
+      }
+      return parts.join("");
+    };
+    svg.setAttribute("class", flash);
+    flash = "";
+    svg.innerHTML = `${frameParts()}${before}<g class="fading">${shapes(gone, 1)}</g><g class="images"></g>`;
+    const fading = svg.querySelector(".fading"), layer = svg.querySelector(".images");
+    const FADE = 650, RISE = 950, HOLD = 250, SETTLE = 450;
+    const start = performance.now();
+    let images = null; // the final drawing's bottom line, once the pieces are back on top
+    const tick = (now) => {
+      const elapsed = now - start;
+      if (elapsed >= FADE + RISE) {
+        if (!images) {
+          drawStage();
+          images = svg.querySelector(".images");
+        }
+        const shown = clamp((elapsed - FADE - RISE - HOLD) / SETTLE, 0, 1);
+        if (shown === 1) return images.removeAttribute("opacity");
+        images.setAttribute("opacity", shown);
+      } else {
+        fading.setAttribute("opacity", 1 - clamp(elapsed / FADE, 0, 1));
+        layer.innerHTML = shapes(kept, 1 - ease(clamp((elapsed - FADE) / RISE, 0, 1)));
+      }
+      frame = requestAnimationFrame(tick);
+    };
+    tick(start);
+  }
+
   /** How wide the widest group lands: its spread on the top line times the stretch |p|/q. */
   function landedWidth() {
     const { mult, an } = st;
@@ -551,9 +605,9 @@ export function createLab(root, cfg) {
       const hint = fraction ? ` <button type="button" class="link" data-expr="${fraction.p}/${fraction.q}">psst: ${mult.s} is also ${fraction.p}/${fraction.q} here</button>` : "";
       lines.push(`<p><i>s</i> ≡ <b>${mult.s}</b> (mod ${N})${effect ? `, which ${effect}` : ""}.${hint}</p>`);
       if (cands.length > 1 && factor !== 1 && width) {
-        const what = whole ? "The bar" : an.classes.length > 1 ? "The widest group" : "The group";
+        const what = whole ? "The interval" : an.classes.length > 1 ? "The widest group" : "The group";
         const change = factor > 1 ? `stretched ×${fmt(factor)}` : `squeezed to ${fmt(factor * 100)}%`;
-        // A group has to fit the window whole; a classic bar is cut by it, so no verdict there.
+        // A group has to fit the window whole; a classic interval is cut by it, so no verdict there.
         const tooWide = !whole && width > room;
         lines.push(`<p>${what} is ${change}: now <b class="${tooWide ? "no" : ""}">${width}</b> wide. The window is ${room} wide${tooWide ? `, so it <b class="no">cannot fit</b>` : ""}.</p>`);
       }
@@ -679,13 +733,13 @@ export function createLab(root, cfg) {
 
   const api = {
     get state() {
-      return { N: st.N, lo: st.lo, hi: st.hi, cands: st.cands, mult: st.mult, error: st.error, hits: st.an.hits, clean: st.an.clean, questions: st.log.length, kd: st.kd };
+      return { N: st.N, lo: st.lo, hi: st.hi, cands: st.cands, mult: st.mult, error: st.error, hits: st.an.hits, clean: st.an.clean, questions: st.log.length, log: st.log, kd: st.kd };
     },
     /** Sets the multiplier; for labs driven by k/D + δ controls pass { k, D, delta } instead of text. */
-    setMultiplier(value) {
-      if (typeof value === "string") return setExpr(value, { animate: true });
+    setMultiplier(value, animate = true) {
+      if (typeof value === "string") return setExpr(value, { animate });
       Object.assign(st.kd, value);
-      setExpr(formatQuery(st.kd), { animate: true });
+      setExpr(formatQuery(st.kd), { animate });
     },
     /** Replaces the setup (any of N, B, interval | candidates, odd, secret, expr) and starts over. */
     load(setup) {
@@ -698,6 +752,7 @@ export function createLab(root, cfg) {
       reset();
     },
     ask,
+    undo,
     setWindow,
     suggest: solve,
     reset,

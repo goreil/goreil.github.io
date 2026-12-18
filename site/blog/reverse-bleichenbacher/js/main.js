@@ -3,8 +3,6 @@ import { createCells } from "./cells.js";
 import { createLab } from "./lab.js";
 import { bestSplit } from "./math.js";
 
-const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /**
  * Builds a widget inside <figure id>. `build(body, onUpdate)` creates the component.
  *   goal            what the reader should do; `check(state)` says whether it is done.
@@ -13,20 +11,30 @@ const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
  *   hints: [...]    one per click on "hint", the last one repeats. A hint is HTML, or a
  *                   function (api) => HTML that may also set up the next step (never the whole puzzle).
  *   status(state)   short progress text next to the goal
- *   action          { label, run(api) }: a button that plays something for the reader
+ *   player          { next(api), back(api), restart(api), more(state), started(state) }: buttons to
+ *                   play, pause and step. `next` plays one step and returns how long (ms) it stays on
+ *                   screen while playing; 0 means there was nothing to play.
  *   presets         [{ label, setup }] buttons that load a setup
  */
-function widget(id, { goal, build, check, solved, hints, status, action, presets }) {
+function widget(id, { goal, build, check, solved, hints, status, player, presets }) {
   const figure = document.getElementById(id);
   figure.innerHTML = `
     ${goal ? `<div class="goal"><span class="goal-mark"></span><span class="goal-text">${goal}</span>${status ? `<span class="goal-status"></span>` : ""}${hints ? `<button type="button" class="link" name="hint">hint</button>` : ""}</div>` : ""}
     ${hints ? `<p class="hint" aria-live="polite" hidden></p>` : ""}
     ${presets ? `<div class="presets">${presets.map((preset, i) => `<button type="button" data-preset="${i}">${preset.label}</button>`).join("")}</div>` : ""}
-    ${action ? `<div class="presets"><button type="button" class="primary" name="action">${action.label}</button></div>` : ""}
+    ${player ? `<div class="presets player"><button type="button" class="primary" name="play"></button><button type="button" name="back">◀ previous step</button><button type="button" name="next">next step ▶</button><button type="button" name="restart">start over</button></div>` : ""}
     <div class="widget-body"></div>`;
   const statusBox = figure.querySelector(".goal-status");
+  const button = (name) => figure.querySelector(`[name="${name}"]`);
+  let timer = 0; // the pending step while playing
+  const syncPlayer = (state) => {
+    button("play").textContent = timer ? "⏸ pause" : "▶ play";
+    button("play").disabled = button("next").disabled = !player.more(state);
+    button("back").disabled = button("restart").disabled = !player.started(state);
+  };
   const onUpdate = (api) => {
     if (statusBox) statusBox.textContent = status(api.state);
+    if (player) syncPlayer(api.state);
     if (!check) return;
     const done = Boolean(check(api.state));
     if (done === figure.classList.contains("solved")) return;
@@ -44,10 +52,20 @@ function widget(id, { goal, build, check, solved, hints, status, action, presets
     box.innerHTML = typeof hint === "function" ? hint(api) : hint;
     box.hidden = false;
   });
-  figure.querySelector('[name="action"]')?.addEventListener("click", async (event) => {
-    event.target.disabled = true;
-    await action.run(api);
-    event.target.disabled = false;
+  const advance = () => {
+    timer = 0;
+    const shown = player.more(api.state) && player.next(api);
+    if (shown && player.more(api.state)) timer = setTimeout(advance, shown);
+    syncPlayer(api.state);
+  };
+  figure.querySelector(".player")?.addEventListener("click", ({ target: { name } }) => {
+    if (!name) return;
+    const playing = timer;
+    clearTimeout(timer); // every button pauses first
+    timer = 0;
+    if (name === "play" && !playing) return advance();
+    if (name === "next" || name === "back" || name === "restart") player[name](api);
+    syncPlayer(api.state);
   });
   figure.querySelector("[data-preset]")?.parentElement.addEventListener("click", (event) => {
     const preset = presets[event.target.dataset.preset];
@@ -75,14 +93,14 @@ widget("w-point", {
     "Each step of <i>s</i> moves the dot 19 further. At <i>s</i> = 5 it sits at 95, right before the end of the line at 97. Where does one more step take it?",
     (api) => {
       api.setMultiplier("6");
-      return "19 · 6 = 114. That is 17 past the end of the line, so the dot comes back in at 17: inside the window.";
+      return "19 · 6 = 114. That is 17 past the end of the line, so the dot wraps around to 17: inside the window.";
     },
   ],
 });
 
 // ── Part 2: classic narrowing ─────────────────────────────────────────────────────────
 // The reader does the coarse cuts the slider can reach; the second box plays the fine ones.
-// The secret is chosen so that the hinted route keeps the candidates in one bar: the leading
+// The secret is chosen so that the hinted route keeps the candidates in one interval: the leading
 // digits that the smallest and the largest candidate share then grow question by question.
 const CLASSIC = { N: 10007, B: 625, secret: 1431, lanes: 1, bits: { width: 11, bounds: true } };
 const CLASSIC_GOAL = 40, SLIDER_MAX = 80;
@@ -120,36 +138,45 @@ widget("w-classic", {
   ],
 });
 
+// A step is half a question: load the next multiplier, or ask the oracle about it. Which half
+// comes next shows in the picture: only a multiplier that has not been asked yet splits the
+// candidates, because after an answer they all sit on the same side of it.
+const splits = ({ cands, hits }) => hits > 0 && hits < cands.length;
 const finish = widget("w-finish", {
-  goal: "Press play and watch the multipliers.",
+  goal: "Press play, or go step by step, and watch the multipliers.",
   status: left,
-  action: {
-    label: "▶ play the rest",
-    // One question per round, until one candidate is left or the reader resets.
-    run: async (api) => {
-      for (let asked = api.state.questions; api.state.cands.length > 1 && api.state.questions === asked; asked++) {
-        const { cands, N, lo, hi } = api.state;
-        const { s, rest } = bestSplit(cands, N, lo, hi, 1000, true);
-        if (!rest) return;
-        api.setMultiplier(String(s));
-        await wait(1900);
-        if (api.state.questions !== asked) return;
+  player: {
+    more: ({ cands }) => cands.length > 1,
+    started: (state) => state.questions > 0 || splits(state),
+    next: (api) => {
+      const { state } = api;
+      if (splits(state)) {
         api.ask();
-        await wait(900);
+        return 3400; // the way back takes 2300 of it
       }
+      const { s, rest } = bestSplit(state.cands, state.N, state.lo, state.hi, 1000, true);
+      if (!rest) return 0;
+      api.setMultiplier(String(s));
+      return 3400; // the animation takes 1850 of it
     },
+    back: (api) => {
+      const { state } = api;
+      if (splits(state)) api.setMultiplier(state.log.at(-1)?.expr ?? "1", false);
+      else api.undo();
+    },
+    restart: (api) => api.load({ expr: "1" }),
   },
   build: (body, onUpdate) => createLab(body, {
-    ...CLASSIC, candidates: hintedRoute(), controls: ["value", "reset", "reveal"], onUpdate,
+    ...CLASSIC, candidates: hintedRoute(), controls: ["value", "reveal"], onUpdate,
   }),
   check: ({ cands }) => cands.length === 1,
 });
 
 // ── Part 3: stretching ────────────────────────────────────────────────────────────────
 widget("w-stretch", {
-  goal: "Land the whole bar inside the window.",
+  goal: "Land the whole interval inside the window.",
   presets: [
-    { label: "a narrow bar: 100 to 140", setup: { interval: [100, 140], expr: "1" } },
+    { label: "a narrow interval: 100 to 140", setup: { interval: [100, 140], expr: "1" } },
     { label: "a wider one: 100 to 170", setup: { interval: [100, 170], expr: "1" } },
     { label: "a narrow one far away: 20 to 28", setup: { interval: [20, 28], expr: "1" } },
   ],
@@ -158,16 +185,16 @@ widget("w-stretch", {
     controls: ["slider", "replay"], slider: { min: 1, max: 80 }, onUpdate,
     readout: ({ mult, cands, hits }) => {
       const width = cands[cands.length - 1] - cands[0];
-      return `<p>The bar was ${width} wide. Times ${mult.s}, it is <b>${width * mult.s}</b> wide; the window is 625 wide. <b class="${hits === cands.length ? "yes" : "no"}">${hits} of ${cands.length}</b> candidates are inside.</p>`;
+      return `<p>The interval was ${width} wide. Times ${mult.s}, it is <b>${width * mult.s}</b> wide; the window is 625 wide. <b class="${hits === cands.length ? "yes" : "no"}">${hits} of ${cands.length}</b> candidates are inside.</p>`;
     },
   }),
   check: ({ cands, hits }) => hits === cands.length,
   hints: [
-    "Start with the narrow bar. It begins at 100 and the window begins at 1250: roughly how many times does 100 go into 1250?",
+    "Start with the narrow interval. It begins at 100 and the window begins at 1250: roughly how many times does 100 go into 1250?",
     (api) => {
       api.load({ interval: [100, 140], expr: "1" });
       api.setMultiplier("13");
-      return "Times 13, the bar runs from 1300 to 1820. It is 520 wide now, which just fits the 625-wide window.";
+      return "Times 13, the interval runs from 1300 to 1820. It is 520 wide now, which just fits the 625-wide window.";
     },
   ],
 });
@@ -236,7 +263,7 @@ widget("w-nudge", {
   }),
   check: ({ cands, questions }) => questions > 0 && agree(cands, 2),
   hints: [
-    "Every notch of <i>δ</i> pushes each candidate about 1,800 steps to the right (its own value, once more). Whatever falls off the right end comes back in on the left. Follow the even group: it starts near 890.",
+    "Every notch of <i>δ</i> pushes each candidate about 1,800 steps to the right (its own value, once more). Whatever passes the right end wraps around to the left. Follow the even group: it starts near 890.",
     (api) => {
       api.setMultiplier({ delta: 6 });
       return `<i>δ</i> = 6 carries the even group once around the line and into the window. ${ASK}`;

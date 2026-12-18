@@ -30,8 +30,9 @@ abort "Links to files that would not be published: #{dead.uniq.join(', ')}" unle
 target = File.join(File.expand_path('..', __dir__), 'site/blog', slug)
 FileUtils.mkdir_p(target)
 # Only what the browser loads is published, plus the licences of the vendored fonts.
+# Dot and underscore entries are the article's private material (drafts, feedback, recordings).
 runtime = %w[*.css *.js *.woff2 *.png *.jpg *.jpeg *.webp *.svg *.gif *.mp4 *.webm LICENSE*]
-system('rsync', '-a', '--delete-excluded', '--prune-empty-dirs', '--exclude=.*',
+system('rsync', '-a', '--delete-excluded', '--prune-empty-dirs', '--exclude=.*', '--exclude=_*',
        '--exclude=/test/', '--exclude=/node_modules/', '--include=*/',
        *runtime.map { |pattern| "--include=#{pattern}" }, '--exclude=*',
        "#{source}/", "#{target}/", exception: true)

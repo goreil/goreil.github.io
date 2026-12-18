@@ -23,30 +23,30 @@
 
   <h2 id="line"><small>part 1</small>A secret on a number line</h2>
   <p>When an old-style TLS connection starts, your browser picks a secret, pads it, and encrypts it with the server's RSA key. To RSA, the padded message is just one whole number <i class="v">m</i>, somewhere between 0 and a public number <i class="v">N</i>.</p>
-  <p>An attacker who records the encrypted message can't read <i class="v">m</i>. But RSA has a quirk: without knowing the number inside, they can <b>multiply it</b> by any <i class="v">s</i> they like. The result is <i class="v">m · s</i> mod <i class="v">N</i>: walk <i class="v">m · s</i> steps along the line, and every time you fall off the right end, come back in on the left.</p>
-  <p>And some servers have a tell. Hand them an encrypted number, and their reaction leaks whether the number inside <em>looks properly padded</em>. That just means: does it lie in one particular window, from 2<i class="v">B</i> to 3<i class="v">B</i>? Such a leaky server is called a <b>padding oracle</b>.</p>
+  <p>An attacker who records the encrypted message can't read <i class="v">m</i>. But RSA has a quirk: without knowing the number inside, they can <b>multiply it</b> by any <i class="v">s</i> they like. The number inside becomes <i class="v">m · s</i> mod <i class="v">N</i>: the product, wrapped around the line. Whatever runs past <i class="v">N</i> carries on from 0.</p>
+  <p>And some servers have a tell. Hand them an encrypted number, and their reaction leaks whether the number inside <em>looks properly padded</em>. On the number line, that just means: does it lie inside one particular window? Such a leaky server is called a <b>padding oracle</b>.</p>
   <figure class="widget" id="w-point"></figure>
-  <p class="after" data-after="w-point">See how the dot jumps 19 steps for every step of <i class="v">s</i>, and wraps around the line? Most multipliers miss the window. Keep that in mind.</p>
+  <p class="after" data-after="w-point">Every step of <i class="v">s</i> moves the dot 19 further, and past the end of the line it wraps around. Most multipliers miss the window. Keep that in mind.</p>
 
   <h2 id="classic"><small>part 2</small>Twenty questions</h2>
-  <p>Of course the attacker doesn't get to see the dot. All they know at the start is that <i class="v">m</i> is <em>somewhere</em> in the window, because the original message was properly padded. So let's draw what they know: a bar of candidates.</p>
-  <p>Multiply by <i class="v">s</i> and the whole bar moves. The part of it that lands in the window is marked <b class="yes">green</b>: if the oracle says YES, <i class="v">m</i> is one of those. If it says NO, it's one of the others. Either way, candidates disappear.</p>
+  <p>Of course the attacker doesn't get to see the dot. All they know at the start is that <i class="v">m</i> is <em>somewhere</em> in the window, because the original message was properly padded. So let's draw what they know: every number in the window is a candidate for <i class="v">m</i>, and together they fill one interval of the line.</p>
+  <p>Multiply by <i class="v">s</i> and the whole interval moves. The part of it that lands in the window is marked <b class="yes">green</b>: if the oracle says YES, <i class="v">m</i> is one of those. If it says NO, it's one of the others. Either way, candidates disappear: the ones that are still possible travel back up to the top line, and the rest fade.</p>
   <p>There are 625 candidates to begin with. Get that down to 40. Under the line, <i class="v">m</i> is written out in binary, next to the smallest and the largest candidate that are still possible. Keep an eye on those three rows.</p>
   <figure class="widget" id="w-classic"></figure>
   <p class="after" data-after="w-classic">That is Bleichenbacher's attack in a nutshell: multiply, ask, throw candidates away.</p>
-  <p>The slider stops at 80, and the cuts only get finer from here. Telling a few dozen neighbouring numbers apart takes far bigger multipliers, and nobody wants to type those in. So the next box takes over. It starts from the candidates you have left (until you get there, from a sample run) and plays the game to the end.</p>
+  <p>The rest of the attack is more of the same, so the next box plays it for you. It starts from the candidates you have left (until you get there, from a sample run) and keeps asking until a single one remains. Let it play, or go through it step by step.</p>
   <figure class="widget" id="w-finish"></figure>
   <div class="after" data-after="w-finish">
-    <p>Look at the log of multipliers under the box: the fewer candidates are left, the more the bar has to be stretched to split them. Remember that. It comes back in part 3.</p>
-    <p>And look at how the binary digits of <i class="v">m</i> filled in: from the left. It is the same thing you know from decimal numbers. If I tell you that a number lies between 4,200 and 4,299, you know that it starts with 42, and nothing about how it ends. Every answer chops candidates off the sides of the bar, so the smallest and the largest candidate move closer together and agree on more and more of their leading digits. Whatever they agree on, <i class="v">m</i> has too.</p>
+    <p>Look at the log of multipliers under the box: the fewer candidates are left, the more the interval has to be stretched to split them. Remember that. It comes back in part 3.</p>
+    <p>And look at how the binary digits of <i class="v">m</i> filled in: from the left. It is the same thing you know from decimal numbers. If I tell you that a number lies between 4,200 and 4,299, you know that it starts with 42, and nothing about how it ends. Every answer chops candidates off the sides of the interval, so the smallest and the largest candidate move closer together and agree on more and more of their leading digits. Whatever they agree on, <i class="v">m</i> has too.</p>
     <p>So the classic attack learns the <b class="high">most significant bits first</b>, and the last bits last.</p>
   </div>
 
   <h2 id="problems"><small>part 3</small>Two problems</h2>
-  <p><b>It stretches.</b> You may have noticed that multiplying by <i class="v">s</i> doesn't just move the bar. It also makes it <i class="v">s</i> times wider.</p>
+  <p><b>It stretches.</b> You may have noticed that multiplying by <i class="v">s</i> doesn't just move the interval. It also makes it <i class="v">s</i> times wider.</p>
   <figure class="widget" id="w-stretch"></figure>
-  <p class="after" data-after="w-stretch">A narrow bar close to the window fits. But to move far you have to multiply by a lot, and multiplying by a lot smears the bar across the line, so only a sliver of it can sit in the window and most questions come back NO.</p>
-  <p>In these toys, <i class="v">N</i> is 16 windows wide. For real 2048-bit RSA it is about 65,000 windows wide, and the first multiplier that reaches the window stretches the bar to roughly 16,000 times the window's width. Decades of clever optimisations later, the best classic attack still needs more than 11,000 questions against a standards-conforming server.</p>
+  <p class="after" data-after="w-stretch">A narrow interval close to the window fits. But to move far you have to multiply by a lot, and multiplying by a lot smears the interval across the line, so only a sliver of it can sit in the window and most questions come back NO.</p>
+  <p>In these toys, <i class="v">N</i> is 16 windows wide. For real 2048-bit RSA it is about 65,000 windows wide, and the first multiplier that reaches the window stretches the interval to roughly 16,000 times the window's width. Decades of clever optimisations later, the best classic attack still needs more than 11,000 questions against a standards-conforming server.</p>
   <p><b>It reads the wrong end.</b> Here is the padded message of a TLS connection with a 2048-bit key:</p>
   <figure class="bytes">
     <div class="direction"><span class="classic">the classic attack reads this way →</span></div>
@@ -77,7 +77,7 @@
   <p>Now imagine, for a moment, that we could put the oracle's window wherever we like.</p>
   <figure class="widget" id="w-wish"></figure>
   <p class="after" data-after="w-wish">With the window there, a single question would settle it. YES: <i class="v">m</i> is in the group you caught. NO: it is in the other one. Either way you know whether <i class="v">m</i> is even or odd. That is its <b class="low">last bit</b>, and you got it without knowing anything about the bits above it.</p>
-  <p>But the window is not ours to move. The server decides where it is, and it is nailed down at 2<i class="v">B</i> to 3<i class="v">B</i>. So we move the groups instead.</p>
+  <p>But the window is not ours to move. The server decides where it is, and there it stays. So we move the groups instead.</p>
   <p>Add a whole number <i class="v">δ</i> to the multiplier. Since <i class="v">x</i> · (1/2 + <i class="v">δ</i>) = <i class="v">x</i>/2 + <i class="v">δ</i> · <i class="v">x</i>, every candidate first goes where the division sends it, and then walks <i class="v">δ</i> · <i class="v">x</i> steps further. Our candidates are all about the same size, so a group travels almost as one block, roughly 1,800 steps for every notch of <i class="v">δ</i>.</p>
   <p>Almost, because the larger candidates walk a little further than the smaller ones. Every push also makes the groups wider. The text under the line keeps track of that.</p>
   <figure class="widget" id="w-nudge"></figure>
@@ -140,16 +140,16 @@
   <figure class="widget" id="w-lab"></figure>
   <p>Some things to try:</p>
   <ul>
-    <li>Load <b>the classic start</b> and press <b>Suggest a question</b>. On a toy line that is only 16 windows wide, dividing by 8 already drops one whole group into the window. A real RSA line is about 65,000 windows wide, which is why the real attack has to narrow the bar first (see part 11).</li>
+    <li>Load <b>the classic start</b> and press <b>Suggest a question</b>. On a toy line that is only 16 windows wide, dividing by 8 already drops one whole group into the window. A real RSA line is about 65,000 windows wide, which is why the real attack has to narrow the interval first (see part 11).</li>
     <li>Type <code>1/3</code>. Nothing says <i class="v">D</i> has to be a power of two.</li>
     <li>Type the whole number <code>5004</code> into the bottom-up example, and take the hint that appears under the line.</li>
   </ul>
 
   <h2 id="real"><small>part 11</small>What we skipped</h2>
-  <p>The bottom-up example started from a short bar of candidates. In the real attack, two preparation steps get us there:</p>
+  <p>The bottom-up example started from a short interval of candidates. In the real attack, two preparation steps get us there:</p>
   <ul>
     <li><b>Trimmers.</b> If <i class="v">m</i> happens to be divisible by some small number <i class="v">τ</i>, a handful of questions can detect that. From then on we work with the smaller number <i class="v">m</i>/<i class="v">τ</i>, which sits closer to zero, moves in finer steps, and (once all factors of two are divided out) is odd.</li>
-    <li><b>Searching.</b> One classic-style YES, found with a search that wastes no question on ground already covered, narrows the bar enough for bottom-up to take over.</li>
+    <li><b>Searching.</b> One classic-style YES, found with a search that wastes no question on ground already covered, narrows the interval enough for bottom-up to take over.</li>
   </ul>
   <p>Not every message has a useful divisor, so the attack is a gamble: it works in about 85% of attempts against a standards-conforming oracle. Real oracles also answer NO to some numbers inside the window, and real networks are slow, which is why the questions of one round are sent in parallel. The paper covers all of that, with proofs.</p>
   <table class="results">

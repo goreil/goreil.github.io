@@ -155,6 +155,7 @@ input[type="range"] { accent-color: var(--mauve); flex: 1; min-width: 8rem; }
 input[type="number"] { width: 7.2rem; padding-inline: 0.5rem; }
 input.expr { width: 13rem; font-size: 1.1rem; font-weight: 700; }
 .presets { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: baseline; margin-bottom: 0.8rem; color: var(--muted); }
+.player [name="play"] { min-width: 6.5rem; }
 
 /* ── Lab ─────────────────────────────────────────────────────────────────────────── */
 .lab-controls .row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.9rem; margin-bottom: 0.6rem; }
